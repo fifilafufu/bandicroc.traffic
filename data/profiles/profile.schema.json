@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "profile.schema.json",
+  "title": "bandicroc.traffic country profile",
+  "description": "Country-specific traffic engineering values. Started in step 0.4 with LOS thresholds; step 1.1 adds road classes, capacities, speeds and OSM classification rules.",
+  "type": "object",
+  "required": ["id", "name", "los"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z]{2}$" },
+    "name": { "$ref": "#/$defs/text" },
+    "los": {
+      "description": "Level of service from the V/C ratio. A level applies when V/C is at most its upper bound (first match from A); F is everything above E's bound.",
+      "type": "object",
+      "required": ["metric", "upperBounds", "status", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "metric": { "const": "vc" },
+        "upperBounds": {
+          "type": "object",
+          "required": ["A", "B", "C", "D", "E"],
+          "additionalProperties": false,
+          "properties": {
+            "A": { "type": "number", "exclusiveMinimum": 0 },
+            "B": { "type": "number", "exclusiveMinimum": 0 },
+            "C": { "type": "number", "exclusiveMinimum": 0 },
+            "D": { "type": "number", "exclusiveMinimum": 0 },
+            "E": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "status": { "enum": ["draft", "verified", "calibrated"] },
+        "source": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "object",
+      "required": ["pl", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "pl": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

@@ -1,12 +1,15 @@
 // Theme state: "system" follows Windows (light/dark), or the user picks one explicitly.
-// The choice is remembered between sessions; the palette is applied as CSS custom properties.
+// The choice is remembered between sessions. Interface colours and the user's data colours
+// (preset + custom colours) are applied as CSS custom properties on <html>.
 
 import { useSyncExternalStore } from "react";
-import { LOS_LEVELS, PALETTES, type ThemePalette } from "./palette";
+import { resolveColors } from "./colorSettings";
+import { getColorSettings, subscribeColors } from "./colorStore";
+import { UI_PALETTES, type Theme } from "./palette";
+import { COLOR_CATEGORIES, type ColorCategory } from "./presets";
 
 export const THEME_MODES = ["system", "light", "dark"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
-export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "bandicroc.theme";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -27,20 +30,29 @@ function readStoredMode(): ThemeMode {
 let mode: ThemeMode = readStoredMode();
 const listeners = new Set<() => void>();
 
-export function resolveTheme(m: ThemeMode, systemDark: boolean): ResolvedTheme {
+export function resolveTheme(m: ThemeMode, systemDark: boolean): Theme {
   return m === "system" ? (systemDark ? "dark" : "light") : m;
 }
 
-function cssVariables(p: ThemePalette): Record<string, string> {
+/** CSS variable for a data colour, e.g. --los-a. */
+export function colorVar(category: ColorCategory, key: string): string {
+  return `--${category}-${key.toLowerCase()}`;
+}
+
+function cssVariables(theme: Theme): Record<string, string> {
+  const ui = UI_PALETTES[theme];
   const vars: Record<string, string> = {
-    "--bg": p.bg,
-    "--surface": p.surface,
-    "--border": p.border,
-    "--text": p.text,
-    "--text-muted": p.textMuted,
-    "--accent": p.accent,
+    "--bg": ui.bg,
+    "--surface": ui.surface,
+    "--border": ui.border,
+    "--text": ui.text,
+    "--text-muted": ui.textMuted,
+    "--accent": ui.accent,
   };
-  LOS_LEVELS.forEach((level, i) => (vars[`--los-${level.toLowerCase()}`] = p.los[i]!));
+  const data = resolveColors(getColorSettings(), theme);
+  for (const category of Object.keys(COLOR_CATEGORIES) as ColorCategory[]) {
+    for (const [key, hex] of Object.entries(data[category])) vars[colorVar(category, key)] = hex;
+  }
   return vars;
 }
 
@@ -49,7 +61,7 @@ function apply() {
   const root = document.documentElement;
   root.dataset.theme = resolved;
   root.style.colorScheme = resolved;
-  for (const [name, value] of Object.entries(cssVariables(PALETTES[resolved]))) {
+  for (const [name, value] of Object.entries(cssVariables(resolved))) {
     root.style.setProperty(name, value);
   }
   listeners.forEach((l) => l());
@@ -74,6 +86,7 @@ darkQuery.addEventListener("change", apply);
 // Windows theme outside the app, so re-check whenever the window gets focus back.
 window.addEventListener("focus", applyIfChanged);
 document.addEventListener("visibilitychange", applyIfChanged);
+subscribeColors(apply);
 apply();
 
 const subscribe = (listener: () => void) => {
@@ -83,4 +96,9 @@ const subscribe = (listener: () => void) => {
 
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore(subscribe, () => mode);
+}
+
+/** The theme actually shown (light or dark), after resolving "system". */
+export function useResolvedTheme(): Theme {
+  return useSyncExternalStore(subscribe, () => resolveTheme(mode, darkQuery.matches));
 }

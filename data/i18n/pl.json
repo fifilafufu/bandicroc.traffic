@@ -9,9 +9,48 @@
     "light": "Jasny",
     "dark": "Ciemny"
   },
-  "palette": {
-    "heading": "Kolory obciążenia dróg",
-    "caption": "Kolory <los>PSR</los> od A (ruch swobodny) do F (przeciążenie). Wynikają ze stopnia obciążenia <vc>V/C</vc> i pozostają rozróżnialne także przy zaburzeniach widzenia barw."
+  "los": {
+    "level": "PSR {{level}}"
+  },
+  "settings": {
+    "open": "Ustawienia",
+    "title": "Ustawienia",
+    "close": "Zamknij",
+    "colors": {
+      "heading": "Kolory",
+      "themeHint": "Zmiany dotyczą motywu „{{theme}}”. Każdy motyw ma własny zestaw kolorów.",
+      "preset": "Zestaw kolorów",
+      "presets": {
+        "default": {
+          "name": "Domyślny",
+          "description": "Czytelny dla większości osób, także przy zaburzeniach widzenia barw."
+        },
+        "deuteranopia": {
+          "name": "Deuteranopia",
+          "description": "Słabsze widzenie zieleni (najczęstsze). Skala od niebieskiego przez fiolet do czerwieni, bez zieleni i turkusu."
+        },
+        "protanopia": {
+          "name": "Protanopia",
+          "description": "Słabsze widzenie czerwieni. Skala od niebieskiego przez fiolet do brązu, bez zieleni i turkusu."
+        },
+        "tritanopia": {
+          "name": "Tritanopia",
+          "description": "Słabsze widzenie błękitu (rzadkie). Skala od zieleni przez oliwkowy do czerwieni."
+        }
+      },
+      "customHint": "Masz własne kolory dla tego motywu. Zmiana zestawu ich nie usuwa; użyj „Przywróć”.",
+      "categories": {
+        "los": "Poziom swobody ruchu (PSR)"
+      },
+      "encodingNote": "Kolor nie jest jedyną wskazówką: im większe obciążenie, tym grubsza i bardziej ciągła linia, a litera PSR i wartość V/C są zawsze dostępne jako liczby.",
+      "custom": "własny",
+      "pickerLabel": "Wybierz kolor: {{name}}",
+      "hexLabel": "Kod koloru: {{name}}",
+      "invalidHex": "Wpisz kolor w formacie #RRGGBB, np. #1294D0.",
+      "reset": "Przywróć",
+      "resetAria": "Przywróć kolor z zestawu: {{name}}",
+      "resetAll": "Przywróć wszystkie kolory z zestawu"
+    }
   },
   "languageNames": {
     "pl": "Polski",
@@ -35,5 +74,30 @@
   "core": {
     "info": "Rdzeń symulacji, wersja {{version}}",
     "unavailable": "Rdzeń symulacji jest niedostępny (aplikacja działa poza oknem Tauri)."
+  },
+  "legend": {
+    "title": "Poziom swobody ruchu (PSR)",
+    "columns": {
+      "line": "Wygląd linii na mapie",
+      "description": "Warunki ruchu"
+    },
+    "openEntry": "Otwórz hasło w słowniczku: {{name}}",
+    "hint": "Kliknij literę, aby otworzyć hasło w słowniczku. Kolor, grubość i ciągłość linii pokazują ten sam poziom.",
+    "source": "Przedziały V/C według profilu: {{profile}}.",
+    "sourceDraft": "Przedziały V/C według profilu: {{profile}} (wartości wstępne, do weryfikacji)."
+  },
+  "glossary": {
+    "title": "Słowniczek",
+    "close": "Zamknij",
+    "levelLabel": "Poziom {{level}}: {{name}}",
+    "levels": {
+      "1": "Podstawy",
+      "2": "Hierarchia dróg",
+      "3": "Przepustowość i straty czasu",
+      "4": "Modelowanie popytu",
+      "5": "Rozkład ruchu na sieć"
+    },
+    "inThisModel": "W tym modelu: V/C {{range}} (profil: {{profile}})",
+    "related": "Powiązane hasła"
   }
 }

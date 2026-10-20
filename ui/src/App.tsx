@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -8,12 +8,16 @@ import { Term } from "./glossary/Term";
 import { formatDate, formatNumber } from "./i18n/format";
 import { isLanguage } from "./i18n/language";
 import { msg, translateMessage, type Message } from "./i18n/message";
-import { LOS_LEVELS } from "./theme/palette";
+import { LosLegend } from "./LosLegend";
+import { GlossaryDialog } from "./glossary/GlossaryDialog";
+import { SettingsPanel } from "./settings/SettingsPanel";
 
 export function App() {
   const { t, i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : "en";
   const [coreInfo, setCoreInfo] = useState<Message | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   useEffect(() => {
     invoke<Message>("core_info")
@@ -28,6 +32,16 @@ export function App() {
         <div className="topbar-controls">
           <ThemeSwitch />
           <LanguageSwitch />
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t("settings.open")}
+            title={t("settings.open")}
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <GearIcon />
+          </button>
         </div>
       </header>
 
@@ -52,22 +66,24 @@ export function App() {
             <dd>{formatDate(new Date(), lang)}</dd>
           </dl>
 
-          <h2>{t("palette.heading")}</h2>
-          <div className="los-scale">
-            {LOS_LEVELS.map((level) => (
-              <div key={level} className="los-step">
-                <span className="los-swatch" style={{ background: `var(--los-${level.toLowerCase()})` }} />
-                <span className="los-letter">{level}</span>
-              </div>
-            ))}
-          </div>
-          <p className="caption">
-            <Trans i18nKey="palette.caption" components={{ los: <Term id="los" />, vc: <Term id="vc-ratio" /> }} />
-          </p>
+          <h2>{t("legend.title")}</h2>
+          <LosLegend />
         </section>
       </main>
 
       <footer className="statusbar">{coreInfo && translateMessage(t, lang, coreInfo)}</footer>
+
+      {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+      <GlossaryDialog />
     </div>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </svg>
   );
 }

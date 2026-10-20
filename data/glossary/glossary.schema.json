@@ -42,6 +42,10 @@
           "items": { "type": "string" },
           "uniqueItems": true
         },
+        "losLevel": {
+          "enum": ["A", "B", "C", "D", "E", "F"],
+          "description": "For LOS level entries: the dialog shows this level's V/C range from the active country profile."
+        },
         "demo": {
           "type": "string",
           "description": "Identifier of a 'show me on the map' example (from step 5.1)."

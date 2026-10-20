@@ -74,6 +74,7 @@ An educational Windows desktop app. Users learn **why road hierarchy matters** b
 
 ### Results and explanation
 - Roads coloured by V/C and LOS. Click any road for its numbers.
+- **LOS legend:** each letter with its colour and line style, a one-line description and the V/C range used in this model (from the country profile); clicking a letter opens its glossary entry. Terminology: "level of service (LOS)" in English, "poziom swobody ruchu (PSR)" in Polish.
 - **Why is it congested?** Select-link analysis shows which OD flows use the road, and **hierarchy diagnostics** show whether traffic is on a road of the wrong class (through traffic on local roads, rat-running, short local trips loading expressways).
 - **Flow particles:** a visualisation of equilibrium flows, **clearly labelled as such, not as vehicles**.
   - density ∝ assigned volume (per mode or class),
@@ -89,6 +90,13 @@ An educational Windows desktop app. Users learn **why road hierarchy matters** b
 - Editing mode: roads and ramps get black outlines, with node dots at vertices and junctions.
 - V/C and LOS colours are **colour-blind safe** and readable on the pastel palette.
 - **Dark mode** uses the same logic.
+
+### Colour accessibility (user requirement; the user is partly colour-blind on the teal/green side)
+- **All colours are customisable** in a Settings panel:
+  - **Presets:** Default, Deuteranopia, Protanopia, Tritanopia. Each preset is computed and tested for its deficiency (`npm test`), in both light and dark themes.
+  - **A colour picker for every colour category:** congestion levels (V/C, LOS), road classes, zones, particles by origin, particles by mode. Each category gets its picker in the step that first uses it (LOS in 0.4, road classes in 1.2, zones in 1.3, particles in 4.4). Each colour can be reset to the preset value.
+- **Never rely on colour alone:** congestion is also shown by **line thickness and dash pattern** (lighter traffic = thinner, gapped lines; heavier = thicker, solid), and values are always readable as **numbers** (LOS letter and V/C on hover/click, legend with letters).
+- Settings are **saved between sessions** and apply **instantly, without a restart**.
 
 ---
 
@@ -274,7 +282,7 @@ Status: `draft` = sensible literature default, not yet checked against the sourc
 | Assignment convergence | relative gap ≤ 1e-4, max 200 iterations (preview: 1e-3) | common practice | draft |
 | PCE truck (rigid / articulated) | 2.0 / 2.5 | HCM-style level-terrain values; check Polish guidelines | draft |
 | PCE bus | 2.0 | | draft |
-| LOS by V/C | A < 0.6, B < 0.7, C < 0.8, D < 0.9, E ≤ 1.0, F > 1.0 | simplified V/C-based scheme, in profile | draft |
+| LOS by V/C | Upper bounds, inclusive: A ≤ 0.60, B ≤ 0.70, C ≤ 0.80, D ≤ 0.90, E ≤ 1.00, F > 1.00 | simplified V/C-based scheme, in `data/profiles/pl.json` (`los.upperBounds`); check against Polish capacity guidelines in 1.1 | draft |
 | Avg. household size (PL) | ~2.5 persons | GUS NSP 2021, verify exact value | draft |
 | Floor area per employee | office ~20 m², retail ~40 m², school (per staff/pupil from profile), warehouse ~150 m², factory ~70 m² | planning norms, verify per source | draft |
 | Trip rates | per purpose and land use, ITE-style | to be filled in step 3.3 (PL: KBR Poznań/Warszawa reports; US: ITE / NHTS) | todo |
@@ -333,16 +341,20 @@ The architecture (§3) is still designed for the full feature set. The extras pl
   ✅ You should see: a PL/EN switch in the top bar that changes every visible text instantly; numbers change format; `npm test` fails if you delete one key from `pl.json`.
 - ✅ **0.3 Theme and glossary skeleton.** Light/dark tokens, colour-blind-safe V/C palette preview. Glossary data format (§3.9) with ~10 seed terms in PL/EN. Underlined terms in the UI show a hover tooltip. Built: theme switch Auto/Light/Dark (remembered; Auto follows Windows), palette in `ui/src/theme/palette.ts` checked by `palette.test.ts`, glossary in `data/glossary/terms.json` (13 terms, levels 1–5) with JSON Schema, `<Term id="…">` component. Click-to-open-glossary comes with the glossary browser (5.1).
   ✅ You should see: switching light⇄dark changes everything instantly; hovering "V/C" shows a definition in the current language.
-- ⬜ **0.4 Background jobs and error handling.** Job queue, progress events, cancellation, panic → bilingual message, logging to a file.
+- ✅ **0.4 Colour settings and accessibility.** Settings panel (gear button) with colour presets Default / Deuteranopia / Protanopia / Tritanopia, a colour picker (plus hex field) and reset for every colour of the categories that exist so far (LOS A–F), "reset all", per-theme colours. Congestion is also encoded by line thickness and dash pattern; LOS letters are always shown with the colours. Saved between sessions, applied instantly. Later steps add their categories (road classes 1.2, zones 1.3, particles by origin and mode 4.4) to the same panel and tests.
+  ✅ You should see: a gear button opens Settings; picking the Deuteranopia preset changes the congestion colours instantly; changing one colour with the picker updates the preview at once and survives a restart; "Reset" restores it; the preview shows A–F as lines that get thicker and more solid towards F, each labelled with its letter.
+  **LOS legend (added at the user's request):** a legend titled "Level of service (LOS)" / "Poziom swobody ruchu (PSR)" lists each letter with its line style, a one-line description and the V/C range from the active country profile (`data/profiles/pl.json`, draft values), plus a note naming the profile. Clicking a letter opens its glossary entry (`los-a` … `los-f`), which shows the description, explanation, this model's V/C range and related terms. Clicking any underlined term also opens its entry. The legend is reused on the map in 2.3.
+  ✅ You should also see: the legend on the main card in both languages; clicking "D" opens "Level of service D (LOS D)" with "In this model: V/C 0.80–0.90"; related terms navigate between entries; Escape closes the entry (and only the entry when Settings is open behind it).
+- 🟨 **0.5 Background jobs and error handling.** Job queue, progress events, cancellation, panic → bilingual message, logging to a file.
   ✅ You should see: a demo 10 s job with a progress bar; the UI stays smooth while it runs, Cancel works, and a deliberately failing job shows a friendly error (in the current language) instead of crashing.
 
 ### Phase 1: Network and map (weeks 3–4)
 - ⬜ **1.1 Poland profile.** Schema + `pl.json` (classes A…D with PL/EN names, speeds, capacities, OSM rules) with values checked against the WT regulation; validation errors are readable and bilingual.
   ✅ You should see: a "Profile" panel listing the Polish classes with their parameters in both languages; breaking the JSON gives a clear error naming the field.
-- ⬜ **1.2 Offline OSM import (.pbf) of roads + local cache.** Directed graph, lanes, oneway, maxspeed, classification via profile rules.
-  ✅ You should see: Poznań roads drawn grey, width by class; clicking a road shows class, lanes, speed, capacity and OSM id; motorway A2 and S5/S11 are classed A/S; a second open is faster (cache).
-- ⬜ **1.3 Buildings and land use.** Pastel buildings by use with soft shadows; land use areas.
-  ✅ You should see: the calm, flat style from §2; dark mode works too.
+- ⬜ **1.2 Offline OSM import (.pbf) of roads + local cache.** Directed graph, lanes, oneway, maxspeed, classification via profile rules. Road class colours (defaults from the profile) join the colour settings and presets.
+  ✅ You should see: Poznań roads drawn grey, width by class; road class colours editable in Settings; clicking a road shows class, lanes, speed, capacity and OSM id; motorway A2 and S5/S11 are classed A/S; a second open is faster (cache).
+- ⬜ **1.3 Buildings and land use.** Pastel buildings by use with soft shadows; land use areas. Zone colours (residential, commercial, industrial, office) join the colour settings and presets.
+  ✅ You should see: the calm, flat style from §2; dark mode works too; zone colours editable in Settings and covered by the colour-blind presets.
 - ⬜ **1.4 Project file, autosave, undo/redo baseline.**
   ✅ You should see: kill the app during work, reopen, and the project is restored.
 - ⬜ **1.5 Network cleaning and checks.** Degree-2 collapse, island detection, connectivity report.
@@ -353,8 +365,8 @@ The architecture (§3) is still designed for the full feature set. The extras pl
   ✅ You should see: `cargo test` passes, including shortest-path tests on hand-made networks.
 - ⬜ **2.2 BPR + Bi-conjugate Frank–Wolfe**, validated on the two-route case, Braess and Sioux Falls.
   ✅ You should see: `cargo test` passes with Sioux Falls within tolerance of the published UE; a built-in **Braess demo** in the app showing that adding a road increases travel time.
-- ⬜ **2.3 Results display.** V/C and LOS colouring, click-for-numbers, legend.
-  ✅ You should see: Sioux Falls / Braess coloured by V/C with a readable, colour-blind-safe legend in PL and EN.
+- ⬜ **2.3 Results display.** V/C and LOS colouring plus the thickness/dash encoding from 0.4, click-for-numbers, hover labels with LOS letter and V/C, legend.
+  ✅ You should see: Sioux Falls / Braess coloured by V/C with a readable, colour-blind-safe legend in PL and EN; congestion also visible in greyscale (thickness and dashes); hovering a link shows its V/C as a number.
 
 ### Phase 3: Zones and demand, AM-peak car model on Poznań (weeks 7–9)
 - ⬜ **3.1 TAZ generation + centroid connectors** (connect to L/D/Z, never directly to A/S/GP).
@@ -379,11 +391,11 @@ The architecture (§3) is still designed for the full feature set. The extras pl
   ✅ You should see: a congested local street flagged "through traffic / rat-running" with an explanation sentence in the current language; switching language translates it instantly.
 - ⬜ **4.3 Terms in results.** Every number and label in the results panels (V/C, LOS, BPR, free-flow speed, equilibrium, select-link…) is a glossary-linked term.
   ✅ You should see: hover any results term for a definition, click it to open the glossary entry.
-- ⬜ **4.4 Flow particles** (custom deck.gl layer, positions animated in the vertex shader; quality setting low/medium/high caps the particle count; 60 fps cap; paused when minimised or unfocused). Strictly data-driven: density ∝ assigned volume, speed = congested BPR speed. Colour by **origin zone type** (default), with toggles for **mode** and **trip purpose** (in the MVP, modes are car and external/through; E2/E5 add the rest). A visible label says "visualisation of equilibrium flows, not individual vehicles" (PL/EN, glossary-linked).
+- ⬜ **4.4 Flow particles** (custom deck.gl layer, positions animated in the vertex shader; quality setting low/medium/high caps the particle count; 60 fps cap; paused when minimised or unfocused). Strictly data-driven: density ∝ assigned volume, speed = congested BPR speed. Colour by **origin zone type** (default), with toggles for **mode** and **trip purpose** (in the MVP, modes are car and external/through; E2/E5 add the rest). A visible label says "visualisation of equilibrium flows, not individual vehicles" (PL/EN, glossary-linked). Particle colours by origin and by mode join the colour settings and presets.
   ✅ You should see: Poznań alive with tiny pastel particles; busy roads denser, congested roads visibly slower; particles from industrial areas yellow, residential green, through traffic grey; smooth on "high" on a laptop iGPU; CPU usage drops to ~0 when minimised; after an edit and recalc the particles follow the new flows.
 
 ### Phase 5: Vocabulary trainer + full bilingual completeness (weeks 13–14), core and never cut
-- ⬜ **5.1 Glossary content.** ~60 terms in 5 levels (basic → road hierarchy → capacity and delay → demand modelling → assignment). Each has PL/EN term, short and long definition, formula where relevant, related terms and a "show me on the map" link. Polish terms follow official usage (WT, Polish traffic engineering textbooks).
+- ⬜ **5.1 Glossary content.** ~60 terms in 5 levels (basic → road hierarchy → capacity and delay → demand modelling → assignment). Each has PL/EN term, short and long definition, formula where relevant, related terms and a "show me on the map" link. Polish terms follow official usage (WT, Polish traffic engineering textbooks). Already in the data (step 0.4): "level of service (LOS)" / "poziom swobody ruchu (PSR)" and one entry per level LOS/PSR A–F; the trainer must include them.
   ✅ You should see: a glossary browser with search, levels and filters in both languages; "show me on the map" zooms to an example (e.g. a GP road, a congested link).
 - ⬜ **5.2 Vocabulary trainer v1.** Flashcards with spaced repetition (Leitner boxes), multiple-choice quizzes, per-level progress stored locally, works in PL or EN (and PL↔EN term pairs as an option).
   ✅ You should see: start level 1, answer cards, close the app, reopen, and progress plus the next due cards are kept.
@@ -484,6 +496,9 @@ Turn-level junction delays · origin-based assignment (TAPAS) · crowding feedba
 | D18 | i18n mechanics: Rust returns `tm_msg::Message` (key + params typed `num`/`text`/`key`), translated in `ui/src/i18n/message.ts`; `fallbackLng: false` so a missing key shows as the raw key instead of silently using the other language; English is British (`en-GB` formats, "colour"); language choice is saved in WebView `localStorage` (a per-user convenience, falls back to the system language). `npm test` checks: same keys and placeholders in both files, no empty texts, every `Message::new("…")` / `t("…")` / `msg("…")` key exists in both, and no hard-coded visible text in `.tsx` (JSX text, text attributes) via a Babel AST scan. | Missing translations are caught by tests, not by users; numbers re-format and core messages re-translate instantly on a language switch. |
 | D19 | Colour palette rules, enforced by `npm test`: LOS colours have ≥ 3:1 contrast with the background (WCAG 2.1 non-text), body and muted text ≥ 4.5:1, and every pair of LOS colours differs by CIE76 ΔE ≥ 10 under normal vision and simulated protanopia, deuteranopia and tritanopia (Machado et al. 2009). Lightness changes steadily A→F (darker in light mode, brighter in dark mode), so the order survives any colour vision deficiency. Light: #1294D0 #078487 #766803 #783601 #740113 #261869; dark: #0B77A8 #039599 #B29E16 #FC9C4E #FFB4A7 #FFD0E8. | A first hue-based palette failed for deuteranopia (ΔE 1.3); computing and testing the palette makes the colour-blind-safe requirement verifiable instead of assumed. |
 | D20 | Glossary format: `data/glossary/terms.json` validated by `glossary.schema.json` (Ajv in `npm test`): id, level 1–5, term/abbr/short/long/formula as {pl, en}, related ids, optional demo. Polish terms follow Polish practice (PSR for LOS, E for pcu, rejon komunikacyjny for TAZ, model czterostadiowy). Rich text in translations uses `<Trans>` with named tags (e.g. `<los>PSR</los>`) mapped to `<Term>`; tests check that tags match between languages and every `<Term id>` exists. | One bilingual source for tooltips now and for the glossary browser and trainer later. |
+| D21 | Colour customisation (user requirement, §2 "Colour accessibility"): data colours live in `ui/src/theme/presets.ts` as categories (LOS now; road classes, zones, particles added in their steps) × presets (default, deuteranopia, protanopia, tritanopia) × theme. Colour-blind presets were found by searching hue paths with fixed lightness steps: deuteranopia/protanopia go blue → violet → magenta → red/brown with **no green or teal**; tritanopia goes green → olive → orange → red. `npm test` requires, per preset and theme: ≥ 3:1 contrast, lightness steadily changing A→F, ΔE ≥ 15 under normal vision and the target deficiency, and better separation than the default preset for that deficiency (this caught a first protanopia palette that was worse than the default). Custom colours are stored per theme on top of the preset; switching preset keeps them, "Reset" removes them. Congestion also uses line width (×1.0 → ×3.1, each step ≥ 1.2×) and dash pattern (dotted A → solid D–F) from `theme/encoding.ts`; error states use a dashed border, ⚠ and text, never colour alone. | The user is partly colour-blind (teal/green); presets give a safe starting point, pickers cover personal needs, and redundant encoding means no information depends on colour. |
+| D23 | LOS legend and glossary entries: V/C ranges come from the country profile (`data/profiles/pl.json`, started now with only `los`; step 1.1 extends it and moves loading into Rust `tm-profile`). Bounds are inclusive upper limits checked from A upwards, so V/C = 1.00 is E and anything above is F. Each level has its own glossary entry with `losLevel`, whose short definition is the legend's one-line description (one bilingual source). Glossary entries open in a dialog from legend letters and from any `<Term>` click; Escape closes only the topmost dialog and focus returns to the opener. | Keeps country values out of code, gives students the meaning of each letter in place, and builds trainer content at the same time. |
+| D22 | App preferences (language, theme, colours) are stored in WebView `localStorage` and parsed defensively (invalid or corrupted data falls back to defaults, never crashes). Revisit in step 1.4: move them to a settings file in the app data folder via Rust, which also allows fixing the dark-mode start-up flash. | Persistent and simple now; a Rust-side settings file is more robust and is needed anyway with the project file. |
 | D17 | Content Security Policy left at `null` in 0.1; a strict CSP (allowing MapLibre's blob workers) is set in step 1.2 when the map arrives | The policy depends on what the map libraries need; setting it with the map avoids guessing now. |
 
 ## 8. Open items / assumptions to confirm later
@@ -494,4 +509,4 @@ Turn-level junction delays · origin-based assignment (TAPAS) · crowding feedba
 - Dark-mode start-up flash: the Tauri window is created with the off-white background (`tauri.conf.json`), so dark-mode users may see a brief light flash before the page paints. Fix later by setting the window background from the saved theme on the Rust side before the window is shown.
 
 ## 9. Current status
-Planning complete, with the MVP scope set (D11, D15). Steps 0.1 and 0.2 ✅ (confirmed by the user). Current step: **0.3 Theme and glossary skeleton**: built; `npm test` (30 tests) and `cargo test --workspace` pass; light/dark/auto, PL/EN tooltips and the palette preview checked in the browser preview. Waiting for the user's confirmation in the app window. MVP deadline ≈ 2027-02-19.
+Planning complete, with the MVP scope set (D11, D15). Steps 0.1–0.4 ✅ (confirmed by the user). Current step: **0.5 Background jobs and error handling** (in progress). MVP deadline ≈ 2027-02-19.

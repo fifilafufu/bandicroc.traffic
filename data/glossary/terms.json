@@ -102,7 +102,103 @@
         "pl": "Metody obliczeniowe wyznaczają PSR z prędkości, gęstości ruchu lub strat czasu. W tej aplikacji PSR wyznacza się w uproszczeniu ze stopnia obciążenia V/C; progi dla poszczególnych poziomów są zapisane w profilu kraju.",
         "en": "Capacity methods derive LOS from speed, density or delay. This app uses a simplified scheme based on the V/C ratio; the thresholds for each level are stored in the country profile."
       },
-      "related": ["vc-ratio", "congestion"]
+      "related": ["vc-ratio", "congestion", "los-a", "los-b", "los-c", "los-d", "los-e", "los-f"]
+    },
+    {
+      "id": "los-a",
+      "level": 3,
+      "losLevel": "A",
+      "term": { "pl": "Poziom swobody ruchu A", "en": "Level of service A" },
+      "abbr": { "pl": "PSR A", "en": "LOS A" },
+      "short": {
+        "pl": "Ruch swobodny: kierowcy jadą z wybraną prędkością, inne pojazdy prawie nie przeszkadzają.",
+        "en": "Free flow: drivers choose their own speed and other vehicles hardly matter."
+      },
+      "long": {
+        "pl": "Najlepsze warunki ruchu. Odstępy między pojazdami są duże, wyprzedzanie i zmiana pasa nie sprawiają trudności, a zakłócenia szybko się rozpraszają. Czas przejazdu jest praktycznie równy czasowi w ruchu swobodnym.",
+        "en": "The best traffic conditions. Gaps between vehicles are large, overtaking and changing lanes are easy, and disturbances fade quickly. Travel time is practically the free-flow travel time."
+      },
+      "related": ["los", "los-b", "free-flow-speed"]
+    },
+    {
+      "id": "los-b",
+      "level": 3,
+      "losLevel": "B",
+      "term": { "pl": "Poziom swobody ruchu B", "en": "Level of service B" },
+      "abbr": { "pl": "PSR B", "en": "LOS B" },
+      "short": {
+        "pl": "Ruch prawie swobodny: inne pojazdy są zauważalne, ale manewry są łatwe.",
+        "en": "Reasonably free flow: other vehicles are noticeable, but manoeuvres are easy."
+      },
+      "long": {
+        "pl": "Kierowcy zaczynają odczuwać obecność innych pojazdów, lecz nadal swobodnie wybierają prędkość i pas. Prędkość jest bliska prędkości w ruchu swobodnym.",
+        "en": "Drivers start to notice other vehicles but still choose their speed and lane freely. Speed is close to the free-flow speed."
+      },
+      "related": ["los", "los-a", "los-c"]
+    },
+    {
+      "id": "los-c",
+      "level": 3,
+      "losLevel": "C",
+      "term": { "pl": "Poziom swobody ruchu C", "en": "Level of service C" },
+      "abbr": { "pl": "PSR C", "en": "LOS C" },
+      "short": {
+        "pl": "Ruch stabilny: swoboda manewrów wyraźnie ograniczona, prędkość wciąż bliska swobodnej.",
+        "en": "Stable flow: manoeuvring is clearly restricted, but speed is still close to free flow."
+      },
+      "long": {
+        "pl": "Zmiana pasa i wyprzedzanie wymagają uwagi i czekania na lukę. Ruch jest stabilny, ale drobne zakłócenia (np. hamujący pojazd) są już odczuwalne dla kolejnych kierowców.",
+        "en": "Changing lanes and overtaking need attention and waiting for a gap. Flow is stable, but small disturbances (such as a braking vehicle) are felt by following drivers."
+      },
+      "related": ["los", "los-b", "los-d"]
+    },
+    {
+      "id": "los-d",
+      "level": 3,
+      "losLevel": "D",
+      "term": { "pl": "Poziom swobody ruchu D", "en": "Level of service D" },
+      "abbr": { "pl": "PSR D", "en": "LOS D" },
+      "short": {
+        "pl": "Ruch bliski niestabilnego: prędkość spada, a drobne zakłócenia tworzą kolejki.",
+        "en": "Approaching unstable flow: speed drops and small disturbances cause queues."
+      },
+      "long": {
+        "pl": "Pojazdy jadą blisko siebie, a swoboda manewrów jest mała. Każde zakłócenie rozchodzi się wzdłuż strumienia ruchu. Czas przejazdu rośnie coraz szybciej, co dobrze widać w funkcji BPR.",
+        "en": "Vehicles travel close together and there is little room to manoeuvre. Every disturbance spreads along the traffic stream. Travel time grows faster and faster, as the BPR function shows."
+      },
+      "related": ["los", "los-c", "los-e", "bpr-function"]
+    },
+    {
+      "id": "los-e",
+      "level": 3,
+      "losLevel": "E",
+      "term": { "pl": "Poziom swobody ruchu E", "en": "Level of service E" },
+      "abbr": { "pl": "PSR E", "en": "LOS E" },
+      "short": {
+        "pl": "Ruch na granicy przepustowości: niestabilny, pojazdy zaczynają się zatrzymywać i ruszać.",
+        "en": "At capacity: unstable flow, traffic starts to stop and go."
+      },
+      "long": {
+        "pl": "Natężenie jest równe lub bliskie przepustowości. Nie ma rezerwy: każde zakłócenie powoduje zatrzymania, a ruch przechodzi w jazdę „stop-start”.",
+        "en": "Volume is at or near capacity. There is no spare room: any disturbance causes stops, and traffic turns into stop-and-go."
+      },
+      "related": ["los", "los-d", "los-f", "capacity"]
+    },
+    {
+      "id": "los-f",
+      "level": 3,
+      "losLevel": "F",
+      "term": { "pl": "Poziom swobody ruchu F", "en": "Level of service F" },
+      "abbr": { "pl": "PSR F", "en": "LOS F" },
+      "short": {
+        "pl": "Przeciążenie: więcej pojazdów chce przejechać, niż droga może przenieść; tworzą się zatory.",
+        "en": "Breakdown: more traffic wants to use the road than it can carry, so queues build up."
+      },
+      "long": {
+        "pl": "Popyt przekracza przepustowość (V/C > 1). Przed wąskim gardłem rosną kolejki, a czas przejazdu wydłuża się wielokrotnie. W modelu statycznym oznacza to, że część kierowców wybierze inne trasy, często drogi niższej klasy.",
+        "en": "Demand exceeds capacity (V/C > 1). Queues grow before the bottleneck and travel time multiplies. In the static model this means some drivers switch to other routes, often roads of a lower class."
+      },
+      "related": ["los", "los-e", "congestion", "road-hierarchy"]
     },
     {
       "id": "pcu",

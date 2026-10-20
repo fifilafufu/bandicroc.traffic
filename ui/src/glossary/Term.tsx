@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isLanguage } from "../i18n/language";
-import { getTerm } from ".";
+import { getTerm, openGlossary } from ".";
 
 const SHOW_DELAY_MS = 250;
 const TOOLTIP_WIDTH_PX = 300;
@@ -14,7 +14,8 @@ interface TermProps {
   children?: ReactNode;
 }
 
-/** A glossary-linked term: underlined, with a definition tooltip on hover or keyboard focus. */
+/** A glossary-linked term: underlined, a definition tooltip on hover or keyboard focus, and
+ *  click (or Enter) opens the full glossary entry. */
 export function Term({ id, children }: TermProps) {
   const { i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : "en";
@@ -56,13 +57,25 @@ export function Term({ id, children }: TermProps) {
     <span
       ref={anchor}
       className="term"
+      role="button"
       tabIndex={0}
       aria-describedby={position ? tooltipId : undefined}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}
       onBlur={hide}
-      onKeyDown={(e) => e.key === "Escape" && hide()}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") hide();
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          hide();
+          openGlossary(id);
+        }
+      }}
+      onClick={() => {
+        hide();
+        openGlossary(id);
+      }}
     >
       {children ?? abbr ?? name}
       {position && (

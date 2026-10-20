@@ -1,26 +1,19 @@
-// Colour tokens for both themes. The values become CSS custom properties (--bg, --los-a, ...)
-// so the stylesheet and, later, the map layers read the same palette.
-//
-// LOS colours: lightness changes steadily from A to F (darker in light mode, brighter in dark
-// mode), with hue going blue → teal → olive → brown/orange → red → violet/pink. palette.test.ts
-// checks contrast against the background and that every pair stays distinguishable under
-// simulated protanopia, deuteranopia and tritanopia.
+// Fixed interface colours for both themes (not user-customisable). Data colours that users
+// can change (congestion, and later road classes, zones and particles) live in presets.ts.
 
-export const LOS_LEVELS = ["A", "B", "C", "D", "E", "F"] as const;
-export type LosLevel = (typeof LOS_LEVELS)[number];
+export const THEMES = ["light", "dark"] as const;
+export type Theme = (typeof THEMES)[number];
 
-export interface ThemePalette {
+export interface UiPalette {
   bg: string;
   surface: string;
   border: string;
   text: string;
   textMuted: string;
   accent: string;
-  /** LOS A…F, in that order. */
-  los: readonly [string, string, string, string, string, string];
 }
 
-export const PALETTES: Record<"light" | "dark", ThemePalette> = {
+export const UI_PALETTES: Record<Theme, UiPalette> = {
   light: {
     bg: "#F6F4EF",
     surface: "#FDFCFA",
@@ -28,7 +21,6 @@ export const PALETTES: Record<"light" | "dark", ThemePalette> = {
     text: "#3F3C36",
     textMuted: "#6E6A62",
     accent: "#5F7690",
-    los: ["#1294D0", "#078487", "#766803", "#783601", "#740113", "#261869"],
   },
   dark: {
     bg: "#1C1D20",
@@ -37,6 +29,5 @@ export const PALETTES: Record<"light" | "dark", ThemePalette> = {
     text: "#E6E3DC",
     textMuted: "#A6A29A",
     accent: "#8FA3BA",
-    los: ["#0B77A8", "#039599", "#B29E16", "#FC9C4E", "#FFB4A7", "#FFD0E8"],
   },
 };

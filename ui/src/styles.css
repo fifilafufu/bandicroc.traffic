@@ -78,7 +78,7 @@ body,
 }
 
 .card {
-  max-width: 540px;
+  max-width: 680px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -127,29 +127,9 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* LOS palette preview: road-like bars, as they will appear on the map. */
-.los-scale {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-}
-
-.los-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.los-swatch {
-  width: 100%;
-  height: 8px;
-  border-radius: 4px;
-}
-
-.los-letter {
-  font-size: 12px;
-  color: var(--text-muted);
+.los-line {
+  display: block;
+  flex: none;
 }
 
 /* Glossary terms */
@@ -198,6 +178,405 @@ body,
   font-family: "Cascadia Mono", Consolas, monospace;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: var(--text);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Settings panel: a drawer on the right over a dimmed backdrop. */
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.25);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.settings-panel {
+  width: min(460px, 100%);
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 16px 20px 24px;
+  user-select: text;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.settings-header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.settings-panel h2 {
+  margin: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.settings-panel h3 {
+  margin: 20px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-hint {
+  margin: 4px 0 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.settings-close,
+.settings-reset-all,
+.color-row-reset {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-close:disabled,
+.settings-reset-all:disabled,
+.color-row-reset:disabled {
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.settings-reset-all {
+  margin-top: 14px;
+}
+
+.preset-list {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-list legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preset {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.preset.active {
+  border-color: var(--accent);
+}
+
+.preset input {
+  grid-row: span 2;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.preset-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.preset-description {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.color-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.color-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 34px 76px auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-row-name {
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-row-custom {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  color: var(--text-muted);
+}
+
+.color-row-picker {
+  width: 34px;
+  height: 26px;
+  padding: 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.color-row-hex {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12.5px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.color-row-hex.invalid {
+  border-color: var(--text);
+  border-width: 2px;
+  border-style: dashed;
+}
+
+.color-row-error {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.color-row-error::before {
+  content: "⚠ ";
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* LOS legend */
+.los-legend table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.los-legend th,
+.los-legend td {
+  padding: 5px 8px 5px 0;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+.los-legend thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.los-legend tbody tr + tr td,
+.los-legend tbody tr + tr th {
+  border-top: 1px solid var(--border);
+}
+
+.los-legend .numeric {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-right: 0;
+}
+
+.los-letter-button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  width: 28px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.los-letter-button:hover {
+  border-color: var(--accent);
+}
+
+/* Glossary entry dialog (above Settings) */
+.glossary-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(0 0 0 / 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.glossary-dialog {
+  width: min(520px, 100%);
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 22px 20px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.2);
+  user-select: text;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.glossary-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.glossary-kicker {
+  margin: 0;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.glossary-header h1 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.glossary-abbr {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.glossary-level {
+  margin: 4px 0 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.glossary-short {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.glossary-long {
+  margin: 10px 0;
+}
+
+.glossary-model {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.glossary-formula {
+  display: block;
+  margin: 8px 0;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.glossary-dialog h2 {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.glossary-related {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.glossary-related button {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.glossary-related button:hover {
+  border-color: var(--accent);
 }
 
 .statusbar {

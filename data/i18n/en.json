@@ -9,9 +9,48 @@
     "light": "Light",
     "dark": "Dark"
   },
-  "palette": {
-    "heading": "Road congestion colours",
-    "caption": "<los>LOS</los> colours from A (free flow) to F (breakdown). They follow the <vc>V/C</vc> ratio and stay distinguishable with colour vision deficiency too."
+  "los": {
+    "level": "LOS {{level}}"
+  },
+  "settings": {
+    "open": "Settings",
+    "title": "Settings",
+    "close": "Close",
+    "colors": {
+      "heading": "Colours",
+      "themeHint": "Changes apply to the “{{theme}}” theme. Each theme has its own colours.",
+      "preset": "Colour preset",
+      "presets": {
+        "default": {
+          "name": "Default",
+          "description": "Readable for most people, including with colour vision deficiency."
+        },
+        "deuteranopia": {
+          "name": "Deuteranopia",
+          "description": "Reduced green sensitivity (most common). Scale from blue through violet to red, no green or teal."
+        },
+        "protanopia": {
+          "name": "Protanopia",
+          "description": "Reduced red sensitivity. Scale from blue through violet to brown, no green or teal."
+        },
+        "tritanopia": {
+          "name": "Tritanopia",
+          "description": "Reduced blue sensitivity (rare). Scale from green through olive to red."
+        }
+      },
+      "customHint": "You have custom colours for this theme. Changing the preset keeps them; use “Reset” to remove them.",
+      "categories": {
+        "los": "Level of service (LOS)"
+      },
+      "encodingNote": "Colour is never the only cue: the heavier the traffic, the thicker and more solid the line, and the LOS letter and V/C value are always available as numbers.",
+      "custom": "custom",
+      "pickerLabel": "Pick colour: {{name}}",
+      "hexLabel": "Colour code: {{name}}",
+      "invalidHex": "Enter a colour as #RRGGBB, e.g. #1294D0.",
+      "reset": "Reset",
+      "resetAria": "Reset to preset colour: {{name}}",
+      "resetAll": "Reset all colours to the preset"
+    }
   },
   "languageNames": {
     "pl": "Polski",
@@ -35,5 +74,30 @@
   "core": {
     "info": "Simulation core, version {{version}}",
     "unavailable": "The simulation core is not available (the app is running outside the Tauri window)."
+  },
+  "legend": {
+    "title": "Level of service (LOS)",
+    "columns": {
+      "line": "Line style on the map",
+      "description": "Traffic conditions"
+    },
+    "openEntry": "Open glossary entry: {{name}}",
+    "hint": "Click a letter to open its glossary entry. Colour, thickness and dashes all show the same level.",
+    "source": "V/C ranges from the {{profile}} profile.",
+    "sourceDraft": "V/C ranges from the {{profile}} profile (draft values, to be verified)."
+  },
+  "glossary": {
+    "title": "Glossary",
+    "close": "Close",
+    "levelLabel": "Level {{level}}: {{name}}",
+    "levels": {
+      "1": "Basics",
+      "2": "Road hierarchy",
+      "3": "Capacity and delay",
+      "4": "Demand modelling",
+      "5": "Assignment"
+    },
+    "inThisModel": "In this model: V/C {{range}} ({{profile}} profile)",
+    "related": "Related terms"
   }
 }

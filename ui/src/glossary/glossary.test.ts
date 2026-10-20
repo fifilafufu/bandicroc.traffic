@@ -2,7 +2,7 @@ import Ajv2020 from "ajv/dist/2020";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PROJECT_ROOT, read, sourceFiles } from "../i18n/testUtils";
+import { PROJECT_ROOT, flatten, loadLocale, read, sourceFiles } from "../i18n/testUtils";
 
 const dir = join(PROJECT_ROOT, "data", "glossary");
 const schema = JSON.parse(readFileSync(join(dir, "glossary.schema.json"), "utf8"));
@@ -25,6 +25,32 @@ describe("glossary", () => {
   it("only links to related terms that exist", () => {
     const broken = terms.flatMap((t) => t.related.filter((r) => !ids.has(r)).map((r) => `${t.id} → ${r}`));
     expect(broken).toEqual([]);
+  });
+
+  it("uses the agreed LOS terminology: level of service (LOS) / poziom swobody ruchu (PSR)", () => {
+    const los = glossary.terms.find((t: { id: string }) => t.id === "los");
+    expect(los.term).toEqual({ pl: "Poziom swobody ruchu", en: "Level of service" });
+    expect(los.abbr).toEqual({ pl: "PSR", en: "LOS" });
+  });
+
+  it("has an entry for every LOS level, linked from the LOS entry", () => {
+    const los = glossary.terms.find((t: { id: string }) => t.id === "los");
+    for (const level of ["A", "B", "C", "D", "E", "F"]) {
+      const id = `los-${level.toLowerCase()}`;
+      const entry = glossary.terms.find((t: { id: string }) => t.id === id);
+      expect(entry, id).toBeDefined();
+      expect(entry.losLevel).toBe(level);
+      expect(entry.abbr).toEqual({ pl: `PSR ${level}`, en: `LOS ${level}` });
+      expect(los.related).toContain(id);
+    }
+  });
+
+  it("names every glossary level in both languages", () => {
+    const levels = new Set(terms.map((t) => (t as unknown as { level: number }).level));
+    for (const lang of ["pl", "en"]) {
+      const keys = flatten(loadLocale(lang));
+      for (const level of levels) expect(keys.has(`glossary.levels.${level}`), `${lang}: level ${level}`).toBe(true);
+    }
   });
 
   it("every <Term id=...> used in the UI exists", () => {

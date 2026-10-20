@@ -1,0 +1,11 @@
+{
+  "$schema": "./profile.schema.json",
+  "id": "pl",
+  "name": { "pl": "Polska", "en": "Poland" },
+  "los": {
+    "metric": "vc",
+    "upperBounds": { "A": 0.6, "B": 0.7, "C": 0.8, "D": 0.9, "E": 1.0 },
+    "status": "draft",
+    "source": "Simplified V/C-based scheme (CLAUDE.md §5); to be checked against Polish capacity guidelines in step 1.1."
+  }
+}
