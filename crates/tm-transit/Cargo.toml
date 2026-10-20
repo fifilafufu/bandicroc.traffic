@@ -1,0 +1,9 @@
+[package]
+name = "tm-transit"
+description = "Public transport network: OSM routes, GTFS, user-created lines, headways and vehicle types."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

@@ -1,0 +1,9 @@
+[package]
+name = "tm-project"
+description = "Project storage: SQLite project file, edit log, undo/redo, autosave and city cache."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

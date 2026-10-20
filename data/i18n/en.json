@@ -1,0 +1,28 @@
+{
+  "language": {
+    "switchLabel": "Language"
+  },
+  "languageNames": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "welcome": {
+    "title": "Road hierarchy simulator",
+    "body": "See how the design of a road network causes or prevents congestion. The map and the traffic model arrive in the next steps."
+  },
+  "formatDemo": {
+    "heading": "Number and date formatting",
+    "flow": "Traffic flow",
+    "length": "Network length",
+    "date": "Today"
+  },
+  "units": {
+    "pcuPerHour": "pcu/h",
+    "kilometres": "km",
+    "kmPerHour": "km/h"
+  },
+  "core": {
+    "info": "Simulation core, version {{version}}",
+    "unavailable": "The simulation core is not available (the app is running outside the Tauri window)."
+  }
+}

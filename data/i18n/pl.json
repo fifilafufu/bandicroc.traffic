@@ -1,0 +1,28 @@
+{
+  "language": {
+    "switchLabel": "Język"
+  },
+  "languageNames": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "welcome": {
+    "title": "Symulator hierarchii dróg",
+    "body": "Zobacz, jak układ sieci drogowej wywołuje korki albo im zapobiega. Mapa i model ruchu pojawią się w kolejnych krokach."
+  },
+  "formatDemo": {
+    "heading": "Formatowanie liczb i dat",
+    "flow": "Natężenie ruchu",
+    "length": "Długość sieci",
+    "date": "Dzisiaj"
+  },
+  "units": {
+    "pcuPerHour": "E/h",
+    "kilometres": "km",
+    "kmPerHour": "km/h"
+  },
+  "core": {
+    "info": "Rdzeń symulacji, wersja {{version}}",
+    "unavailable": "Rdzeń symulacji jest niedostępny (aplikacja działa poza oknem Tauri)."
+  }
+}

@@ -1,0 +1,18 @@
+[package]
+name = "bandicroc-traffic"
+description = "Educational road hierarchy traffic simulator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "bandicroc_traffic_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tm-core = { path = "../crates/tm-core" }
+tm-msg = { path = "../crates/tm-msg" }

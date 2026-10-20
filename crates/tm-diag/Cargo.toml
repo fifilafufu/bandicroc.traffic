@@ -1,0 +1,9 @@
+[package]
+name = "tm-diag"
+description = "Hierarchy diagnostics and explanations, produced as message keys for translation in the UI."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

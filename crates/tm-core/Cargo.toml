@@ -1,0 +1,9 @@
+[package]
+name = "tm-core"
+description = "Facade over the model pipeline: Scenario -> Results, warm start and incremental recalculation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
