@@ -20,6 +20,8 @@ An educational Windows desktop app. Users learn **why road hierarchy matters** b
 - Every parameter used by the model is listed in §5 with its source and status (`draft` / `verified` / `calibrated`).
 - **No silent failures.** Errors become clear bilingual messages, never crashes or freezes.
 - The user is not expected to write Rust. They run `cargo test` / `npm run tauri dev` and check results.
+- **Before every commit, run `cargo test --workspace` and `npm test` on the files being committed** (not only earlier in the step), and commit only if both pass.
+- **Undoing a test edit:** tell the user to undo their own edit (Ctrl+Z, or retype the value). Suggest `git checkout <file>` only when that file has no uncommitted work, since it restores the last commit and silently discards everything newer (this lost the 1.1 profile once; repaired in `ef82362`).
 
 ---
 
