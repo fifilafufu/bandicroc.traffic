@@ -329,9 +329,9 @@ The architecture (§3) is still designed for the full feature set. The extras pl
 ### Phase 0: Foundations + bilingual infrastructure (weeks 1–2)
 - ✅ **0.1 Scaffold.** Tauri 2 + Vite + React + TS, Rust workspace with empty crates, `npm run tauri dev`, `cargo test`.
   ✅ You should see: an off-white window titled *bandicroc.traffic* on Win10 and Win11; `cargo test` passes.
-- 🟨 **0.2 Bilingual infrastructure.** `react-i18next` with `data/i18n/pl.json` + `en.json`. Live language switch without a restart, remembered between sessions. Rust errors and explanations are returned as **message keys + parameters**, never as text (crate `tm-msg`). Number, date and unit formatting per language (e.g. `12 345,6` vs `12,345.6`; Polish does not group 4-digit numbers: `1234,5`). An **automated key check** (`npm test`) fails if any key is missing in either language or if the UI contains a hard-coded string.
+- ✅ **0.2 Bilingual infrastructure.** `react-i18next` with `data/i18n/pl.json` + `en.json`. Live language switch without a restart, remembered between sessions. Rust errors and explanations are returned as **message keys + parameters**, never as text (crate `tm-msg`). Number, date and unit formatting per language (e.g. `12 345,6` vs `12,345.6`; Polish does not group 4-digit numbers: `1234,5`). An **automated key check** (`npm test`) fails if any key is missing in either language or if the UI contains a hard-coded string.
   ✅ You should see: a PL/EN switch in the top bar that changes every visible text instantly; numbers change format; `npm test` fails if you delete one key from `pl.json`.
-- ⬜ **0.3 Theme and glossary skeleton.** Light/dark tokens, colour-blind-safe V/C palette preview. Glossary data format (§3.9) with ~10 seed terms in PL/EN. Underlined terms in the UI show a hover tooltip.
+- 🟨 **0.3 Theme and glossary skeleton.** Light/dark tokens, colour-blind-safe V/C palette preview. Glossary data format (§3.9) with ~10 seed terms in PL/EN. Underlined terms in the UI show a hover tooltip.
   ✅ You should see: switching light⇄dark changes everything instantly; hovering "V/C" shows a definition in the current language.
 - ⬜ **0.4 Background jobs and error handling.** Job queue, progress events, cancellation, panic → bilingual message, logging to a file.
   ✅ You should see: a demo 10 s job with a progress bar; the UI stays smooth while it runs, Cancel works, and a deliberately failing job shows a friendly error (in the current language) instead of crashing.
@@ -491,4 +491,4 @@ Turn-level junction delays · origin-based assignment (TAPAS) · crowding feedba
 - Terminology list (for 5.4), first entries: flow unit PL "E/h" (pojazdy umowne) ↔ EN "pcu/h", to verify against Polish capacity guidelines. Add a glossary term for pcu / "E" in step 0.3.
 
 ## 9. Current status
-Planning complete, with the MVP scope set (D11, D15). Step 0.1 ✅ (confirmed by the user). Current step: **0.2 Bilingual infrastructure**: built; `npm test` (11 tests) and `cargo test --workspace` pass; PL/EN switch, number/date formats and persistence checked in the browser preview. Waiting for the user's confirmation in the app window. MVP deadline ≈ 2027-02-19.
+Planning complete, with the MVP scope set (D11, D15). Steps 0.1 and 0.2 ✅ (confirmed by the user). Current step: **0.3 Theme and glossary skeleton** (in progress). MVP deadline ≈ 2027-02-19.
