@@ -1,6 +1,6 @@
 import i18next from "i18next";
 import { describe, expect, it } from "vitest";
-import { formatDate, formatNumber } from "./format";
+import { formatDate, formatNumber, formatPercent } from "./format";
 import { detectInitialLanguage } from "./language";
 import { translateMessage } from "./message";
 
@@ -13,6 +13,11 @@ describe("number and date formatting", () => {
     expect(formatNumber(12345.6, "en", 1)).toBe("12,345.6");
     expect(formatNumber(0.5, "pl")).toBe("0,5");
     expect(formatNumber(0.5, "en")).toBe("0.5");
+  });
+
+  it("formats percentages per language", () => {
+    expect(plain(formatPercent(0.456, "pl"))).toBe("46%");
+    expect(formatPercent(1, "en")).toBe("100%");
   });
 
   it("formats dates per language", () => {

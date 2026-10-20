@@ -99,5 +99,43 @@
     },
     "inThisModel": "In this model: V/C {{range}} ({{profile}} profile)",
     "related": "Related terms"
+  },
+  "jobs": {
+    "kinds": {
+      "demoSlow": "Test job (10 s)",
+      "demoFail": "Test job with an error",
+      "demoCrash": "Test job that crashes"
+    },
+    "progressLabel": "Progress: {{name}}",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling…",
+    "cancelled": "Job cancelled.",
+    "failedShort": "The job failed."
+  },
+  "job": {
+    "demo": {
+      "step": "Step {{step}} of {{total}}",
+      "done": "Test job finished after {{seconds}} s.",
+      "failed": "Could not read the data: the test file is damaged. This is a deliberate error that checks the app explains the problem instead of closing."
+    }
+  },
+  "error": {
+    "title": "Something went wrong",
+    "internal": "An unexpected error occurred and this job was stopped. The app keeps running.",
+    "unknownJob": "Unknown job type: {{kind}}.",
+    "logHint": "Technical details were saved to the log in this folder: {{path}}",
+    "ok": "OK",
+    "ui": {
+      "title": "This view could not be displayed",
+      "body": "An error occurred in the interface. The details were saved to the log. You can try again.",
+      "retry": "Try again"
+    }
+  },
+  "demo": {
+    "heading": "Background jobs (test)",
+    "hint": "Start a job and, while it runs, switch language or theme or open Settings: the interface stays smooth. These buttons are only shown in development mode.",
+    "startSlow": "10-second job",
+    "startFail": "Job that fails",
+    "startCrash": "Job that crashes"
   }
 }

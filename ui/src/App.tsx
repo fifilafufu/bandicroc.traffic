@@ -11,6 +11,9 @@ import { msg, translateMessage, type Message } from "./i18n/message";
 import { LosLegend } from "./LosLegend";
 import { GlossaryDialog } from "./glossary/GlossaryDialog";
 import { SettingsPanel } from "./settings/SettingsPanel";
+import { ErrorDialog } from "./errors/ErrorDialog";
+import { JobDemo } from "./jobs/JobDemo";
+import { JobStatus } from "./jobs/JobStatus";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -68,13 +71,19 @@ export function App() {
 
           <h2>{t("legend.title")}</h2>
           <LosLegend />
+
+          {import.meta.env.DEV && <JobDemo />}
         </section>
       </main>
 
-      <footer className="statusbar">{coreInfo && translateMessage(t, lang, coreInfo)}</footer>
+      <footer className="statusbar">
+        <span className="statusbar-core">{coreInfo && translateMessage(t, lang, coreInfo)}</span>
+        <JobStatus />
+      </footer>
 
       {settingsOpen && <SettingsPanel onClose={closeSettings} />}
       <GlossaryDialog />
+      <ErrorDialog />
     </div>
   );
 }

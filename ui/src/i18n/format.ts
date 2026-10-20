@@ -19,6 +19,11 @@ export function formatNumber(value: number, lang: Language, decimals?: number): 
   return new Intl.NumberFormat(intlLocale(lang), options).format(value);
 }
 
+/** 0.456 → "46%" (Polish and English both write the sign directly after the number). */
+export function formatPercent(fraction: number, lang: Language): string {
+  return new Intl.NumberFormat(intlLocale(lang), { style: "percent", maximumFractionDigits: 0 }).format(fraction);
+}
+
 export function formatDate(date: Date, lang: Language): string {
   return new Intl.DateTimeFormat(intlLocale(lang), { dateStyle: "long" }).format(date);
 }

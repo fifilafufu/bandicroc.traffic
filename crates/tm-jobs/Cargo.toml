@@ -1,0 +1,15 @@
+[package]
+name = "tm-jobs"
+description = "Background job runner: one worker thread, progress events, cancellation, and panics turned into translatable errors."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+tm-msg = { path = "../tm-msg" }
+
+[dev-dependencies]
+serde_json = "1"

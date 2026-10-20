@@ -580,9 +580,147 @@ input:focus-visible {
 }
 
 .statusbar {
-  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 16px;
   font-size: 12px;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
-  min-height: 16px;
+  min-height: 24px;
+}
+
+.statusbar-core {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Running job in the status bar */
+.job-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.job-name {
+  white-space: nowrap;
+}
+
+.job-progress {
+  width: 160px;
+  height: 8px;
+  border: 1px solid var(--text-muted);
+  border-radius: 4px;
+  overflow: hidden;
+  flex: none;
+}
+
+.job-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+
+.job-percent {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5em;
+  text-align: right;
+}
+
+.job-message {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.job-cancel,
+.demo-buttons button,
+.error-actions button,
+.error-boundary button {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.job-cancel:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.demo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.demo-buttons button {
+  font-size: 13px;
+  padding: 5px 12px;
+}
+
+/* Error dialog: above everything; marked by ⚠, a thick dashed border and text, not by colour. */
+.error-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgb(0 0 0 / 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.error-dialog,
+.error-boundary {
+  width: min(480px, 100%);
+  box-sizing: border-box;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px dashed var(--text);
+  border-radius: 12px;
+  padding: 18px 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  user-select: text;
+}
+
+.error-dialog h1,
+.error-boundary h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.error-dialog p {
+  margin: 0 0 8px;
+}
+
+.error-log {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.error-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.error-actions button {
+  min-width: 80px;
+  padding: 5px 14px;
+}
+
+.error-boundary {
+  margin: 48px auto;
 }

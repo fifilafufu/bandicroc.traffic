@@ -99,5 +99,43 @@
     },
     "inThisModel": "W tym modelu: V/C {{range}} (profil: {{profile}})",
     "related": "Powiązane hasła"
+  },
+  "jobs": {
+    "kinds": {
+      "demoSlow": "Zadanie testowe (10 s)",
+      "demoFail": "Zadanie testowe z błędem",
+      "demoCrash": "Zadanie testowe z awarią"
+    },
+    "progressLabel": "Postęp: {{name}}",
+    "cancel": "Anuluj",
+    "cancelling": "Anulowanie…",
+    "cancelled": "Zadanie anulowane.",
+    "failedShort": "Zadanie nie powiodło się."
+  },
+  "job": {
+    "demo": {
+      "step": "Krok {{step}} z {{total}}",
+      "done": "Zadanie testowe zakończone po {{seconds}} s.",
+      "failed": "Nie udało się wczytać danych: plik testowy jest uszkodzony. To celowy błąd, który sprawdza, czy aplikacja wyjaśnia problem zamiast się zamykać."
+    }
+  },
+  "error": {
+    "title": "Coś poszło nie tak",
+    "internal": "Wystąpił nieoczekiwany błąd i to zadanie zostało przerwane. Aplikacja działa dalej.",
+    "unknownJob": "Nieznany rodzaj zadania: {{kind}}.",
+    "logHint": "Szczegóły techniczne zapisano w dzienniku w folderze: {{path}}",
+    "ok": "OK",
+    "ui": {
+      "title": "Ten widok nie mógł się wyświetlić",
+      "body": "Wystąpił błąd w interfejsie. Szczegóły zapisano w dzienniku. Możesz spróbować ponownie.",
+      "retry": "Spróbuj ponownie"
+    }
+  },
+  "demo": {
+    "heading": "Zadania w tle (test)",
+    "hint": "Uruchom zadanie i w trakcie przełączaj język lub motyw albo otwórz ustawienia: interfejs pozostaje płynny. Te przyciski są widoczne tylko w trybie deweloperskim.",
+    "startSlow": "Zadanie 10 s",
+    "startFail": "Zadanie z błędem",
+    "startCrash": "Zadanie z awarią"
   }
 }

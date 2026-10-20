@@ -13,6 +13,9 @@ name = "bandicroc_traffic_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+log = "0.4"
 tauri = { version = "2", features = [] }
+tauri-plugin-log = "2"
 tm-core = { path = "../crates/tm-core" }
+tm-jobs = { version = "0.1.0", path = "../crates/tm-jobs" }
 tm-msg = { path = "../crates/tm-msg" }
