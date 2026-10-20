@@ -4,13 +4,15 @@ import { getTerm, losTermId, openGlossary } from "./glossary";
 import { isLanguage } from "./i18n/language";
 import { formatLosRange, losRanges } from "./los";
 import { LosLine } from "./LosLine";
-import { ACTIVE_PROFILE } from "./profile";
+import { useProfile } from "./profile";
 
 /** Congestion legend: each LOS level with its line style, a one-line description and V/C range. */
 export function LosLegend() {
   const { t, i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : "en";
-  const ranges = losRanges(ACTIVE_PROFILE.los.upperBounds);
+  const profile = useProfile();
+  if (!profile) return <p className="caption">{t("profile.notLoaded")}</p>;
+  const ranges = losRanges(profile.los.upperBounds);
 
   return (
     <div className="los-legend">
@@ -57,9 +59,9 @@ export function LosLegend() {
       </table>
       <p className="caption">
         {t("legend.hint")}{" "}
-        {ACTIVE_PROFILE.los.status === "draft"
-          ? t("legend.sourceDraft", { profile: ACTIVE_PROFILE.name[lang] })
-          : t("legend.source", { profile: ACTIVE_PROFILE.name[lang] })}
+        {profile.parameters.los?.status === "verified" || profile.parameters.los?.status === "calibrated"
+          ? t("legend.source", { profile: profile.name[lang] })
+          : t("legend.sourceDraft", { profile: profile.name[lang] })}
       </p>
     </div>
   );

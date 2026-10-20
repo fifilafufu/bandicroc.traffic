@@ -4,7 +4,10 @@
     {
       "id": "congestion",
       "level": 1,
-      "term": { "pl": "Kongestia (zatłoczenie)", "en": "Congestion" },
+      "term": {
+        "pl": "Kongestia (zatłoczenie)",
+        "en": "Congestion"
+      },
       "short": {
         "pl": "Stan, w którym natężenie ruchu zbliża się do przepustowości drogi lub ją przekracza, przez co rośnie czas przejazdu.",
         "en": "When traffic volume approaches or exceeds a road's capacity, so travel times grow."
@@ -13,13 +16,23 @@
         "pl": "Czas przejazdu nie rośnie równomiernie: dopóki droga jest prawie pusta, kolejne pojazdy niewiele zmieniają. Gdy natężenie zbliża się do przepustowości, każdy dodatkowy pojazd wydłuża czas przejazdu coraz bardziej, a powyżej przepustowości tworzą się kolejki.",
         "en": "Travel time does not grow evenly: while a road is nearly empty, extra vehicles change little. As volume approaches capacity, each additional vehicle adds more and more delay, and above capacity queues form."
       },
-      "related": ["traffic-volume", "capacity", "vc-ratio"]
+      "related": [
+        "traffic-volume",
+        "capacity",
+        "vc-ratio"
+      ]
     },
     {
       "id": "traffic-volume",
       "level": 1,
-      "term": { "pl": "Natężenie ruchu", "en": "Traffic volume" },
-      "abbr": { "pl": "Q", "en": "V" },
+      "term": {
+        "pl": "Natężenie ruchu",
+        "en": "Traffic volume"
+      },
+      "abbr": {
+        "pl": "Q",
+        "en": "V"
+      },
       "short": {
         "pl": "Liczba pojazdów przejeżdżających przez przekrój drogi w jednostce czasu, zwykle w pojazdach lub E na godzinę.",
         "en": "Number of vehicles passing a point on a road per unit of time, usually vehicles or pcu per hour."
@@ -28,12 +41,19 @@
         "pl": "W modelu natężenie każdego odcinka wynika z rozkładu ruchu na sieć: to suma wszystkich podróży, których trasy prowadzą przez ten odcinek. Pojazdy ciężkie przelicza się na pojazdy umowne (E).",
         "en": "In the model, the volume on each road section comes from assignment: it is the sum of all trips whose routes use that section. Heavy vehicles are converted into passenger car units (pcu)."
       },
-      "related": ["capacity", "pcu", "vc-ratio"]
+      "related": [
+        "capacity",
+        "pcu",
+        "vc-ratio"
+      ]
     },
     {
       "id": "road-hierarchy",
       "level": 2,
-      "term": { "pl": "Hierarchia sieci drogowej", "en": "Road hierarchy" },
+      "term": {
+        "pl": "Hierarchia sieci drogowej",
+        "en": "Road hierarchy"
+      },
       "short": {
         "pl": "Podział dróg na klasy według funkcji: od dróg szybkiego ruchu, które przenoszą ruch na duże odległości, po drogi dojazdowe, które obsługują pojedyncze posesje.",
         "en": "Ordering roads into classes by function: from motorways that carry long-distance traffic down to access roads that serve individual properties."
@@ -42,12 +62,18 @@
         "pl": "Dobrze zaprojektowana sieć prowadzi podróż w górę hierarchii, od drogi dojazdowej do drogi wyższej klasy, a potem z powrotem w dół do celu. Gdy brakuje ogniw pośrednich, ruch tranzytowy wjeżdża na ulice lokalne, a drogi główne przeciążają się krótkimi podróżami.",
         "en": "A well-designed network takes a trip up the hierarchy, from an access road to higher-class roads, and back down to the destination. When intermediate links are missing, through traffic spills onto local streets and main roads fill up with short trips."
       },
-      "related": ["road-class", "congestion"]
+      "related": [
+        "road-class",
+        "congestion"
+      ]
     },
     {
       "id": "road-class",
       "level": 2,
-      "term": { "pl": "Klasa drogi", "en": "Road class" },
+      "term": {
+        "pl": "Klasa drogi",
+        "en": "Road class"
+      },
       "short": {
         "pl": "Kategoria drogi określająca jej funkcję w sieci i parametry techniczne, np. w Polsce A, S, GP, G, Z, L, D.",
         "en": "Category describing a road's function in the network and its design standard, e.g. A, S, GP, G, Z, L, D in Poland."
@@ -56,13 +82,32 @@
         "pl": "Klasy i ich parametry pochodzą z profilu kraju. W Polsce (Warunki techniczne dla dróg publicznych): A – autostrada, S – droga ekspresowa, GP – główna ruchu przyspieszonego, G – główna, Z – zbiorcza, L – lokalna, D – dojazdowa. W USA stosuje się klasyfikację funkcjonalną FHWA.",
         "en": "Classes and their parameters come from the country profile. In Poland (Technical conditions for public roads): A – motorway, S – expressway, GP – main road with accelerated traffic, G – main road, Z – collector, L – local, D – access road. The USA uses the FHWA functional classification."
       },
-      "related": ["road-hierarchy", "capacity", "free-flow-speed"]
+      "related": [
+        "road-hierarchy",
+        "capacity",
+        "free-flow-speed",
+        "design-speed",
+        "road-category",
+        "class-pl-a",
+        "class-pl-s",
+        "class-pl-gp",
+        "class-pl-g",
+        "class-pl-z",
+        "class-pl-l",
+        "class-pl-d"
+      ]
     },
     {
       "id": "capacity",
       "level": 3,
-      "term": { "pl": "Przepustowość", "en": "Capacity" },
-      "abbr": { "pl": "C", "en": "C" },
+      "term": {
+        "pl": "Przepustowość",
+        "en": "Capacity"
+      },
+      "abbr": {
+        "pl": "C",
+        "en": "C"
+      },
       "short": {
         "pl": "Największe natężenie ruchu, jakie odcinek drogi lub skrzyżowanie może przenieść w danych warunkach, w E/h.",
         "en": "The highest traffic volume a road section or junction can carry under given conditions, in pcu/h."
@@ -71,13 +116,23 @@
         "pl": "Przepustowość zależy od klasy drogi, liczby pasów, skrzyżowań i składu ruchu. W modelu przepustowość odcinka to przepustowość pasa z profilu kraju pomnożona przez liczbę pasów.",
         "en": "Capacity depends on the road class, number of lanes, junctions and traffic mix. In the model, a section's capacity is the per-lane capacity from the country profile times the number of lanes."
       },
-      "related": ["traffic-volume", "vc-ratio", "pcu"]
+      "related": [
+        "traffic-volume",
+        "vc-ratio",
+        "pcu"
+      ]
     },
     {
       "id": "vc-ratio",
       "level": 3,
-      "term": { "pl": "Stopień obciążenia", "en": "Volume-to-capacity ratio" },
-      "abbr": { "pl": "V/C", "en": "V/C" },
+      "term": {
+        "pl": "Stopień obciążenia",
+        "en": "Volume-to-capacity ratio"
+      },
+      "abbr": {
+        "pl": "V/C",
+        "en": "V/C"
+      },
       "short": {
         "pl": "Stosunek natężenia ruchu do przepustowości. Powyżej 1 droga nie mieści ruchu i tworzą się kolejki.",
         "en": "Ratio of traffic volume to capacity. Above 1 the road cannot carry the traffic and queues form."
@@ -86,14 +141,28 @@
         "pl": "W polskiej literaturze oznaczany też jako X = Q/C. Wartość 0,5 oznacza, że droga wykorzystuje połowę przepustowości; od około 0,85 czas przejazdu zaczyna szybko rosnąć. Na mapie kolory dróg pokazują właśnie ten stosunek.",
         "en": "Also written X = Q/C in Polish literature. A value of 0.5 means the road uses half its capacity; from about 0.85 travel time starts rising quickly. Road colours on the map show this ratio."
       },
-      "formula": { "pl": "V/C = Q ÷ C", "en": "V/C = V ÷ C" },
-      "related": ["traffic-volume", "capacity", "los", "bpr-function"]
+      "formula": {
+        "pl": "V/C = Q ÷ C",
+        "en": "V/C = V ÷ C"
+      },
+      "related": [
+        "traffic-volume",
+        "capacity",
+        "los",
+        "bpr-function"
+      ]
     },
     {
       "id": "los",
       "level": 3,
-      "term": { "pl": "Poziom swobody ruchu", "en": "Level of service" },
-      "abbr": { "pl": "PSR", "en": "LOS" },
+      "term": {
+        "pl": "Poziom swobody ruchu",
+        "en": "Level of service"
+      },
+      "abbr": {
+        "pl": "PSR",
+        "en": "LOS"
+      },
       "short": {
         "pl": "Ocena warunków ruchu w skali od A (ruch swobodny) do F (przeciążenie, zatory).",
         "en": "Rating of traffic conditions from A (free flow) to F (breakdown, stop-and-go)."
@@ -102,14 +171,29 @@
         "pl": "Metody obliczeniowe wyznaczają PSR z prędkości, gęstości ruchu lub strat czasu. W tej aplikacji PSR wyznacza się w uproszczeniu ze stopnia obciążenia V/C; progi dla poszczególnych poziomów są zapisane w profilu kraju.",
         "en": "Capacity methods derive LOS from speed, density or delay. This app uses a simplified scheme based on the V/C ratio; the thresholds for each level are stored in the country profile."
       },
-      "related": ["vc-ratio", "congestion", "los-a", "los-b", "los-c", "los-d", "los-e", "los-f"]
+      "related": [
+        "vc-ratio",
+        "congestion",
+        "los-a",
+        "los-b",
+        "los-c",
+        "los-d",
+        "los-e",
+        "los-f"
+      ]
     },
     {
       "id": "los-a",
       "level": 3,
       "losLevel": "A",
-      "term": { "pl": "Poziom swobody ruchu A", "en": "Level of service A" },
-      "abbr": { "pl": "PSR A", "en": "LOS A" },
+      "term": {
+        "pl": "Poziom swobody ruchu A",
+        "en": "Level of service A"
+      },
+      "abbr": {
+        "pl": "PSR A",
+        "en": "LOS A"
+      },
       "short": {
         "pl": "Ruch swobodny: kierowcy jadą z wybraną prędkością, inne pojazdy prawie nie przeszkadzają.",
         "en": "Free flow: drivers choose their own speed and other vehicles hardly matter."
@@ -118,14 +202,24 @@
         "pl": "Najlepsze warunki ruchu. Odstępy między pojazdami są duże, wyprzedzanie i zmiana pasa nie sprawiają trudności, a zakłócenia szybko się rozpraszają. Czas przejazdu jest praktycznie równy czasowi w ruchu swobodnym.",
         "en": "The best traffic conditions. Gaps between vehicles are large, overtaking and changing lanes are easy, and disturbances fade quickly. Travel time is practically the free-flow travel time."
       },
-      "related": ["los", "los-b", "free-flow-speed"]
+      "related": [
+        "los",
+        "los-b",
+        "free-flow-speed"
+      ]
     },
     {
       "id": "los-b",
       "level": 3,
       "losLevel": "B",
-      "term": { "pl": "Poziom swobody ruchu B", "en": "Level of service B" },
-      "abbr": { "pl": "PSR B", "en": "LOS B" },
+      "term": {
+        "pl": "Poziom swobody ruchu B",
+        "en": "Level of service B"
+      },
+      "abbr": {
+        "pl": "PSR B",
+        "en": "LOS B"
+      },
       "short": {
         "pl": "Ruch prawie swobodny: inne pojazdy są zauważalne, ale manewry są łatwe.",
         "en": "Reasonably free flow: other vehicles are noticeable, but manoeuvres are easy."
@@ -134,14 +228,24 @@
         "pl": "Kierowcy zaczynają odczuwać obecność innych pojazdów, lecz nadal swobodnie wybierają prędkość i pas. Prędkość jest bliska prędkości w ruchu swobodnym.",
         "en": "Drivers start to notice other vehicles but still choose their speed and lane freely. Speed is close to the free-flow speed."
       },
-      "related": ["los", "los-a", "los-c"]
+      "related": [
+        "los",
+        "los-a",
+        "los-c"
+      ]
     },
     {
       "id": "los-c",
       "level": 3,
       "losLevel": "C",
-      "term": { "pl": "Poziom swobody ruchu C", "en": "Level of service C" },
-      "abbr": { "pl": "PSR C", "en": "LOS C" },
+      "term": {
+        "pl": "Poziom swobody ruchu C",
+        "en": "Level of service C"
+      },
+      "abbr": {
+        "pl": "PSR C",
+        "en": "LOS C"
+      },
       "short": {
         "pl": "Ruch stabilny: swoboda manewrów wyraźnie ograniczona, prędkość wciąż bliska swobodnej.",
         "en": "Stable flow: manoeuvring is clearly restricted, but speed is still close to free flow."
@@ -150,14 +254,24 @@
         "pl": "Zmiana pasa i wyprzedzanie wymagają uwagi i czekania na lukę. Ruch jest stabilny, ale drobne zakłócenia (np. hamujący pojazd) są już odczuwalne dla kolejnych kierowców.",
         "en": "Changing lanes and overtaking need attention and waiting for a gap. Flow is stable, but small disturbances (such as a braking vehicle) are felt by following drivers."
       },
-      "related": ["los", "los-b", "los-d"]
+      "related": [
+        "los",
+        "los-b",
+        "los-d"
+      ]
     },
     {
       "id": "los-d",
       "level": 3,
       "losLevel": "D",
-      "term": { "pl": "Poziom swobody ruchu D", "en": "Level of service D" },
-      "abbr": { "pl": "PSR D", "en": "LOS D" },
+      "term": {
+        "pl": "Poziom swobody ruchu D",
+        "en": "Level of service D"
+      },
+      "abbr": {
+        "pl": "PSR D",
+        "en": "LOS D"
+      },
       "short": {
         "pl": "Ruch bliski niestabilnego: prędkość spada, a drobne zakłócenia tworzą kolejki.",
         "en": "Approaching unstable flow: speed drops and small disturbances cause queues."
@@ -166,14 +280,25 @@
         "pl": "Pojazdy jadą blisko siebie, a swoboda manewrów jest mała. Każde zakłócenie rozchodzi się wzdłuż strumienia ruchu. Czas przejazdu rośnie coraz szybciej, co dobrze widać w funkcji BPR.",
         "en": "Vehicles travel close together and there is little room to manoeuvre. Every disturbance spreads along the traffic stream. Travel time grows faster and faster, as the BPR function shows."
       },
-      "related": ["los", "los-c", "los-e", "bpr-function"]
+      "related": [
+        "los",
+        "los-c",
+        "los-e",
+        "bpr-function"
+      ]
     },
     {
       "id": "los-e",
       "level": 3,
       "losLevel": "E",
-      "term": { "pl": "Poziom swobody ruchu E", "en": "Level of service E" },
-      "abbr": { "pl": "PSR E", "en": "LOS E" },
+      "term": {
+        "pl": "Poziom swobody ruchu E",
+        "en": "Level of service E"
+      },
+      "abbr": {
+        "pl": "PSR E",
+        "en": "LOS E"
+      },
       "short": {
         "pl": "Ruch na granicy przepustowości: niestabilny, pojazdy zaczynają się zatrzymywać i ruszać.",
         "en": "At capacity: unstable flow, traffic starts to stop and go."
@@ -182,14 +307,25 @@
         "pl": "Natężenie jest równe lub bliskie przepustowości. Nie ma rezerwy: każde zakłócenie powoduje zatrzymania, a ruch przechodzi w jazdę „stop-start”.",
         "en": "Volume is at or near capacity. There is no spare room: any disturbance causes stops, and traffic turns into stop-and-go."
       },
-      "related": ["los", "los-d", "los-f", "capacity"]
+      "related": [
+        "los",
+        "los-d",
+        "los-f",
+        "capacity"
+      ]
     },
     {
       "id": "los-f",
       "level": 3,
       "losLevel": "F",
-      "term": { "pl": "Poziom swobody ruchu F", "en": "Level of service F" },
-      "abbr": { "pl": "PSR F", "en": "LOS F" },
+      "term": {
+        "pl": "Poziom swobody ruchu F",
+        "en": "Level of service F"
+      },
+      "abbr": {
+        "pl": "PSR F",
+        "en": "LOS F"
+      },
       "short": {
         "pl": "Przeciążenie: więcej pojazdów chce przejechać, niż droga może przenieść; tworzą się zatory.",
         "en": "Breakdown: more traffic wants to use the road than it can carry, so queues build up."
@@ -198,13 +334,24 @@
         "pl": "Popyt przekracza przepustowość (V/C > 1). Przed wąskim gardłem rosną kolejki, a czas przejazdu wydłuża się wielokrotnie. W modelu statycznym oznacza to, że część kierowców wybierze inne trasy, często drogi niższej klasy.",
         "en": "Demand exceeds capacity (V/C > 1). Queues grow before the bottleneck and travel time multiplies. In the static model this means some drivers switch to other routes, often roads of a lower class."
       },
-      "related": ["los", "los-e", "congestion", "road-hierarchy"]
+      "related": [
+        "los",
+        "los-e",
+        "congestion",
+        "road-hierarchy"
+      ]
     },
     {
       "id": "pcu",
       "level": 3,
-      "term": { "pl": "Pojazd umowny", "en": "Passenger car unit" },
-      "abbr": { "pl": "E", "en": "pcu" },
+      "term": {
+        "pl": "Pojazd umowny",
+        "en": "Passenger car unit"
+      },
+      "abbr": {
+        "pl": "E",
+        "en": "pcu"
+      },
       "short": {
         "pl": "Jednostka, w której pojazdy różnych typów przelicza się na samochody osobowe: ciężarówka zajmuje drogę jak 2–2,5 samochodu osobowego.",
         "en": "Unit that converts vehicles of different types into passenger cars: a truck uses as much road as 2–2.5 cars."
@@ -213,12 +360,18 @@
         "pl": "Współczynniki przeliczeniowe (ekwiwalenty) zależą od typu pojazdu i warunków drogi; aplikacja bierze je z profilu kraju. Dzięki nim natężenie ruchu mieszanego można porównać z przepustowością.",
         "en": "Conversion factors (equivalents) depend on vehicle type and road conditions; the app takes them from the country profile. They make the volume of mixed traffic comparable with capacity."
       },
-      "related": ["traffic-volume", "capacity"]
+      "related": [
+        "traffic-volume",
+        "capacity"
+      ]
     },
     {
       "id": "free-flow-speed",
       "level": 3,
-      "term": { "pl": "Prędkość w ruchu swobodnym", "en": "Free-flow speed" },
+      "term": {
+        "pl": "Prędkość w ruchu swobodnym",
+        "en": "Free-flow speed"
+      },
       "short": {
         "pl": "Prędkość, z jaką jeżdżą pojazdy, gdy na drodze prawie nie ma ruchu. Od niej model zaczyna obliczanie czasu przejazdu.",
         "en": "The speed vehicles drive at when there is almost no other traffic. The model starts from it when computing travel time."
@@ -227,12 +380,18 @@
         "pl": "Zależy od klasy drogi, ograniczenia prędkości i otoczenia. Czas przejazdu w ruchu swobodnym (t₀) to długość odcinka podzielona przez tę prędkość; funkcja BPR zwiększa go wraz z obciążeniem.",
         "en": "It depends on the road class, speed limit and surroundings. Free-flow travel time (t₀) is the section length divided by this speed; the BPR function increases it as the road fills up."
       },
-      "related": ["bpr-function", "road-class"]
+      "related": [
+        "bpr-function",
+        "road-class"
+      ]
     },
     {
       "id": "bpr-function",
       "level": 3,
-      "term": { "pl": "Funkcja BPR", "en": "BPR function" },
+      "term": {
+        "pl": "Funkcja BPR",
+        "en": "BPR function"
+      },
       "short": {
         "pl": "Wzór opisujący, jak czas przejazdu odcinka rośnie wraz z jego obciążeniem.",
         "en": "Formula describing how travel time on a road section grows as it fills up."
@@ -241,14 +400,27 @@
         "pl": "Opracowana przez amerykańskie Bureau of Public Roads (1964). t₀ to czas przejazdu w ruchu swobodnym, α i β to parametry kształtu (domyślnie 0,15 i 4). Przy V/C = 1 czas przejazdu jest o 15% dłuższy niż w ruchu swobodnym, przy V/C = 1,5 już ponad dwukrotnie dłuższy.",
         "en": "Developed by the US Bureau of Public Roads (1964). t₀ is the free-flow travel time, α and β are shape parameters (0.15 and 4 by default). At V/C = 1 travel time is 15% longer than in free flow; at V/C = 1.5 it is more than twice as long."
       },
-      "formula": { "pl": "t = t₀ · (1 + α · (V/C)^β)", "en": "t = t₀ · (1 + α · (V/C)^β)" },
-      "related": ["free-flow-speed", "vc-ratio", "user-equilibrium"]
+      "formula": {
+        "pl": "t = t₀ · (1 + α · (V/C)^β)",
+        "en": "t = t₀ · (1 + α · (V/C)^β)"
+      },
+      "related": [
+        "free-flow-speed",
+        "vc-ratio",
+        "user-equilibrium"
+      ]
     },
     {
       "id": "taz",
       "level": 4,
-      "term": { "pl": "Rejon komunikacyjny", "en": "Traffic analysis zone" },
-      "abbr": { "pl": "RK", "en": "TAZ" },
+      "term": {
+        "pl": "Rejon komunikacyjny",
+        "en": "Traffic analysis zone"
+      },
+      "abbr": {
+        "pl": "RK",
+        "en": "TAZ"
+      },
       "short": {
         "pl": "Fragment obszaru miasta traktowany w modelu jako jedno źródło i cel podróży.",
         "en": "Part of the city treated in the model as one origin and destination of trips."
@@ -257,12 +429,17 @@
         "pl": "Aplikacja tworzy rejony automatycznie z budynków i zagospodarowania terenu z OpenStreetMap. Każdy rejon ma liczbę mieszkańców i miejsc pracy oraz łączniki, przez które jego podróże wjeżdżają do sieci dróg.",
         "en": "The app creates zones automatically from OpenStreetMap buildings and land use. Each zone has residents and jobs, plus connectors through which its trips enter the road network."
       },
-      "related": ["four-step-model"]
+      "related": [
+        "four-step-model"
+      ]
     },
     {
       "id": "four-step-model",
       "level": 4,
-      "term": { "pl": "Model czterostadiowy", "en": "Four-step model" },
+      "term": {
+        "pl": "Model czterostadiowy",
+        "en": "Four-step model"
+      },
       "short": {
         "pl": "Klasyczny model prognozy ruchu: generowanie podróży, rozkład przestrzenny podróży, podział zadań przewozowych i rozkład ruchu na sieć.",
         "en": "The classic travel demand model: trip generation, trip distribution, mode choice and assignment."
@@ -271,12 +448,18 @@
         "pl": "Najpierw liczy się, ile podróży powstaje i kończy się w każdym rejonie, potem dokąd prowadzą (model grawitacyjny), następnie jakim środkiem transportu się odbywają, a na końcu którymi trasami (rozkład ruchu na sieć).",
         "en": "First the model computes how many trips start and end in each zone, then where they go (gravity model), then which mode they use, and finally which routes they take (assignment)."
       },
-      "related": ["taz", "user-equilibrium"]
+      "related": [
+        "taz",
+        "user-equilibrium"
+      ]
     },
     {
       "id": "user-equilibrium",
       "level": 5,
-      "term": { "pl": "Równowaga użytkowników (zasada Wardropa)", "en": "User equilibrium (Wardrop's principle)" },
+      "term": {
+        "pl": "Równowaga użytkowników (zasada Wardropa)",
+        "en": "User equilibrium (Wardrop's principle)"
+      },
       "short": {
         "pl": "Stan sieci, w którym żaden kierowca nie skróci swojej podróży, zmieniając trasę: wszystkie używane trasy między dwoma miejscami mają ten sam czas przejazdu.",
         "en": "Network state in which no driver can shorten their trip by changing route: all used routes between two places take the same time."
@@ -285,7 +468,258 @@
         "pl": "Sformułowana przez Johna Wardropa (1952). Każdy kierowca wybiera najszybszą dla siebie trasę, a ponieważ czas przejazdu rośnie z obciążeniem, ruch rozkłada się na kilka tras. Skutek bywa zaskakujący: dodanie drogi może wydłużyć podróże wszystkich (paradoks Braessa).",
         "en": "Formulated by John Wardrop (1952). Each driver picks their own fastest route, and because travel time grows with volume, traffic spreads over several routes. The result can be surprising: adding a road can make everyone's trip longer (Braess's paradox)."
       },
-      "related": ["bpr-function", "four-step-model"]
+      "related": [
+        "bpr-function",
+        "four-step-model"
+      ]
+    },
+    {
+      "id": "class-pl-a",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Autostrada (klasa A)",
+        "en": "Motorway (class A)"
+      },
+      "abbr": {
+        "pl": "A",
+        "en": "A"
+      },
+      "short": {
+        "pl": "Droga najwyższej klasy dla ruchu dalekiego zasięgu: dwie jezdnie, tylko węzły bezkolizyjne, bez dostępu z posesji.",
+        "en": "The highest road class, for long-distance traffic: two carriageways, grade-separated interchanges only, no access from properties."
+      },
+      "long": {
+        "pl": "Według przepisów (§ 12) jest zawsze drogą zamiejską, także gdy przebiega przez miasto. Łączy się tylko z drogami klas A, S, GP i G, zawsze przez węzeł. Krótkie podróże miejskie nie powinny jej obciążać.",
+        "en": "By regulation (§ 12) it is always a rural-type road, even where it passes a city. It connects only to class A, S, GP and G roads, always through an interchange. Short trips within the city should not load it."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-s"
+      ]
+    },
+    {
+      "id": "class-pl-s",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Droga ekspresowa (klasa S)",
+        "en": "Expressway (class S)"
+      },
+      "abbr": {
+        "pl": "S",
+        "en": "S"
+      },
+      "short": {
+        "pl": "Szybka droga dla ruchu krajowego i regionalnego, z węzłami bezkolizyjnymi; często obwodnica miasta.",
+        "en": "Fast road for national and regional traffic with grade-separated interchanges; often a city bypass."
+      },
+      "long": {
+        "pl": "Podobna do autostrady, ale może mieć niższe parametry. Łączy się z drogami klas A, S, GP, G i Z, zawsze przez węzeł. W miastach przejmuje ruch tranzytowy, który inaczej przejeżdżałby przez centrum.",
+        "en": "Similar to a motorway but may have lower standards. It connects to class A, S, GP, G and Z roads, always through an interchange. In cities it takes through traffic that would otherwise cross the centre."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-a",
+        "class-pl-gp"
+      ]
+    },
+    {
+      "id": "class-pl-gp",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Droga główna ruchu przyspieszonego (klasa GP)",
+        "en": "Main road with accelerated traffic (class GP)"
+      },
+      "abbr": {
+        "pl": "GP",
+        "en": "GP"
+      },
+      "short": {
+        "pl": "Główna arteria o ograniczonym dostępie, przenosząca duży ruch przez miasto i region.",
+        "en": "Major arterial with limited access, carrying heavy traffic through the city and region."
+      },
+      "long": {
+        "pl": "Ma zwykle dwie jezdnie i mało skrzyżowań. Wjazdy z posesji i przejścia dla pieszych powinny być rzadkie, aby ruch płynął szybko. W mieście standardowa prędkość do projektowania to 70 km/h.",
+        "en": "Usually has two carriageways and few junctions. Property accesses and pedestrian crossings should be rare so traffic flows quickly. In cities the standard design speed is 70 km/h."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-s",
+        "class-pl-g"
+      ]
+    },
+    {
+      "id": "class-pl-g",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Droga główna (klasa G)",
+        "en": "Main road (class G)"
+      },
+      "abbr": {
+        "pl": "G",
+        "en": "G"
+      },
+      "short": {
+        "pl": "Droga łącząca dzielnice i miejscowości; zbiera ruch z dróg zbiorczych i prowadzi go do dróg wyższych klas.",
+        "en": "Road linking districts and towns; collects traffic from collector roads and takes it to higher-class roads."
+      },
+      "long": {
+        "pl": "Typowa ulica główna miasta. Ma więcej skrzyżowań niż GP, więc jest wolniejsza. Standardowo jest to droga wojewódzka.",
+        "en": "A typical main street of a city. It has more junctions than GP, so it is slower. As a standard it is a voivodeship road."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-gp",
+        "class-pl-z"
+      ]
+    },
+    {
+      "id": "class-pl-z",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Droga zbiorcza (klasa Z)",
+        "en": "Collector road (class Z)"
+      },
+      "abbr": {
+        "pl": "Z",
+        "en": "Z"
+      },
+      "short": {
+        "pl": "Zbiera ruch z dróg lokalnych i dojazdowych i prowadzi go do dróg głównych.",
+        "en": "Collects traffic from local and access roads and takes it to main roads."
+      },
+      "long": {
+        "pl": "Ważne ogniwo hierarchii: gdy brakuje dróg zbiorczych, kierowcy szukają skrótów przez ulice lokalne albo wjeżdżają na drogi główne krótkimi odcinkami, co przeciąża obie klasy.",
+        "en": "A key link in the hierarchy: when collector roads are missing, drivers take shortcuts through local streets or join main roads for short stretches, which overloads both classes."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-g",
+        "class-pl-l"
+      ]
+    },
+    {
+      "id": "class-pl-l",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Droga lokalna (klasa L)",
+        "en": "Local road (class L)"
+      },
+      "abbr": {
+        "pl": "L",
+        "en": "L"
+      },
+      "short": {
+        "pl": "Obsługuje ruch wewnątrz osiedla lub miejscowości i nie powinna przenosić ruchu tranzytowego.",
+        "en": "Serves traffic within a neighbourhood or village and should not carry through traffic."
+      },
+      "long": {
+        "pl": "Ruch tranzytowy na drodze lokalnej to sygnał, że w sieci brakuje drogi wyższej klasy albo że jest ona przeciążona. Aplikacja oznacza takie przypadki w analizie przyczyn zatłoczenia.",
+        "en": "Through traffic on a local road signals that a higher-class road is missing or overloaded. The app flags such cases in its congestion analysis."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-z",
+        "class-pl-d"
+      ]
+    },
+    {
+      "id": "class-pl-d",
+      "level": 2,
+      "profile": "pl",
+      "term": {
+        "pl": "Droga dojazdowa (klasa D)",
+        "en": "Access road (class D)"
+      },
+      "abbr": {
+        "pl": "D",
+        "en": "D"
+      },
+      "short": {
+        "pl": "Najniższa klasa: dojazd do budynków i posesji, z małą prędkością.",
+        "en": "The lowest class: access to buildings and properties at low speed."
+      },
+      "long": {
+        "pl": "Przenosi tylko ruch, który zaczyna się lub kończy przy tej drodze. Standardowa prędkość do projektowania to 30 km/h na ulicy i 30–40 km/h poza miastem.",
+        "en": "It should only carry traffic that starts or ends along it. The standard design speed is 30 km/h on streets and 30–40 km/h outside towns."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy",
+        "class-pl-l"
+      ]
+    },
+    {
+      "id": "design-speed",
+      "level": 2,
+      "term": {
+        "pl": "Prędkość do projektowania",
+        "en": "Design speed"
+      },
+      "short": {
+        "pl": "Prędkość, dla której projektuje się geometrię drogi (łuki, widoczność, szerokość pasów); zależy od klasy drogi.",
+        "en": "The speed a road's geometry (curves, sight distances, lane widths) is designed for; it depends on the road class."
+      },
+      "long": {
+        "pl": "Polskie przepisy (Dz.U. 2022 poz. 1518, § 13) podają ją osobno dla dróg zamiejskich i ulic, np. 140 km/h dla autostrady, 70 km/h dla ulicy GP i 30 km/h dla ulicy D. Nie jest to limit prędkości ani prędkość, z jaką faktycznie jeżdżą kierowcy; model ruchu używa prędkości w ruchu swobodnym.",
+        "en": "Polish regulations (Dz.U. 2022 poz. 1518, § 13) give it separately for rural roads and streets, e.g. 140 km/h for a motorway, 70 km/h for a GP street and 30 km/h for a D street. It is neither the speed limit nor the speed drivers actually drive; the traffic model uses the free-flow speed."
+      },
+      "related": [
+        "road-class",
+        "free-flow-speed"
+      ]
+    },
+    {
+      "id": "road-category",
+      "level": 2,
+      "term": {
+        "pl": "Kategoria drogi",
+        "en": "Road category"
+      },
+      "short": {
+        "pl": "Podział administracyjny według zarządcy: droga krajowa, wojewódzka, powiatowa lub gminna.",
+        "en": "Administrative division by the authority that runs the road: national, voivodeship, county or municipal."
+      },
+      "long": {
+        "pl": "Kategoria mówi, kto utrzymuje drogę; klasa mówi, jaką funkcję pełni w sieci. Przepisy (§ 12) przypisują każdej kategorii standardową klasę, np. droga wojewódzka to zwykle klasa G. Aplikacja używa tego, gdy w danych OSM brakuje oficjalnej klasy.",
+        "en": "The category says who maintains the road; the class says what job it does in the network. The regulation (§ 12) gives each category a standard class, e.g. a voivodeship road is usually class G. The app uses this when OSM data lacks the official class."
+      },
+      "related": [
+        "road-class",
+        "road-hierarchy"
+      ]
+    },
+    {
+      "id": "interchange",
+      "level": 2,
+      "term": {
+        "pl": "Węzeł drogowy",
+        "en": "Interchange"
+      },
+      "short": {
+        "pl": "Skrzyżowanie dróg na różnych poziomach, połączonych łącznicami, bez przecinania się strumieni ruchu.",
+        "en": "A junction where roads cross at different levels and are joined by ramps, so traffic streams do not cross."
+      },
+      "long": {
+        "pl": "Drogi klas A i S łączą się z innymi drogami wyłącznie przez węzły (§ 57). Dzięki temu ruch na nich nie zatrzymuje się na skrzyżowaniach, a przepustowość pozostaje wysoka.",
+        "en": "Class A and S roads connect to other roads only through interchanges (§ 57). Traffic on them therefore never stops at junctions, and capacity stays high."
+      },
+      "related": [
+        "class-pl-a",
+        "class-pl-s",
+        "capacity"
+      ]
     }
   ]
 }

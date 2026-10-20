@@ -2,6 +2,7 @@
 //! All simulation logic lives in the `tm-*` crates; this crate only wires them to the UI.
 
 mod demo;
+mod profile;
 
 use std::backtrace::Backtrace;
 use std::sync::Arc;
@@ -82,10 +83,20 @@ pub fn run() {
                 }
             });
             app.manage(JobRunner::new(sink));
+            app.manage(profile::ProfileState::default());
+            // Load the profile now so problems show up in the log at start-up; the UI asks for it later.
+            let _ = app.state::<profile::ProfileState>().load(app.handle());
             log::info!("bandicroc.traffic {} started", tm_core::CORE_VERSION);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![core_info, log_dir, start_demo_job, cancel_job])
+        .invoke_handler(tauri::generate_handler![
+            core_info,
+            log_dir,
+            start_demo_job,
+            cancel_job,
+            profile::get_profile,
+            profile::reload_profile
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start the Tauri application");
 }

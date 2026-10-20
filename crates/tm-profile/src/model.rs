@@ -1,0 +1,332 @@
+//! Profile data types. Field names match the JSON (camelCase); unknown fields are rejected so a
+//! typo in the file is reported instead of silently ignored.
+
+use crate::error::ProfileError;
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+/// Text in both app languages.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Text {
+    pub pl: String,
+    pub en: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Profile {
+    #[serde(rename = "$schema", default, skip_serializing)]
+    pub schema: Option<String>,
+    pub id: String,
+    pub name: Text,
+    pub sources: Vec<Source>,
+    /// Status and sources of each parameter group, shown in the UI next to the values.
+    pub parameters: HashMap<String, ParameterInfo>,
+    pub road_classes: Vec<RoadClass>,
+    pub connections: Vec<ConnectionRule>,
+    pub admin_categories: Vec<AdminCategory>,
+    pub osm_classification: OsmClassification,
+    pub los: Los,
+    /// Regular expressions compiled once at load time (classification runs for every OSM way).
+    #[serde(skip)]
+    pub(crate) patterns: Patterns,
+}
+
+/// Compiled `refPattern`s: one per classification rule (None if the rule has no pattern) and
+/// one per administrative category.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Patterns {
+    pub rules: Vec<Option<Regex>>,
+    pub categories: Vec<Regex>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    Draft,
+    Verified,
+    Calibrated,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParameterInfo {
+    pub status: Status,
+    pub sources: Vec<String>,
+    pub note: Text,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RoadClass {
+    /// Short code, e.g. "GP".
+    pub key: String,
+    /// 1 = top of the hierarchy.
+    pub rank: u8,
+    pub name: Text,
+    pub function: Text,
+    pub design_speed_kmh: DesignSpeeds,
+    /// Standard lanes per direction; OSM lane tags override this per road.
+    pub lanes_per_direction: u8,
+    pub free_flow_speed_kmh: ByArea,
+    pub capacity_pcu_h_lane: ByArea,
+    pub bpr: Bpr,
+    pub modes: Vec<Mode>,
+    pub display: Display,
+}
+
+/// Design speeds from the national regulation; `None` where the class does not exist
+/// (e.g. motorways are never streets).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DesignSpeeds {
+    pub rural: Option<SpeedRule>,
+    pub street: Option<SpeedRule>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SpeedRule {
+    pub standard: u16,
+    /// Different standard for single-carriageway roads, where the regulation gives one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standard_one_carriageway: Option<u16>,
+    /// Lower (or higher) values allowed in difficult conditions.
+    pub allowed: Vec<u16>,
+}
+
+/// A value that differs between built-up (urban) and rural areas.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ByArea {
+    pub urban: f32,
+    pub rural: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bpr {
+    pub alpha: f32,
+    pub beta: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Car,
+    Truck,
+    Bus,
+    Bike,
+    Walk,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Display {
+    pub width_px: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ConnectionRule {
+    pub from: String,
+    pub allowed: Vec<String>,
+    pub interchange_required: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct AdminCategory {
+    pub id: String,
+    pub name: Text,
+    /// Values of the OSM category tag (`osmClassification.categoryTag`) for this category.
+    pub osm_category: Vec<String>,
+    /// Pattern of road numbers (`ref`) in this category.
+    pub ref_pattern: String,
+    pub standard_class: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OsmClassification {
+    /// OSM tag holding the administrative category, e.g. `highway:category:pl`.
+    pub category_tag: String,
+    pub rules: Vec<OsmRule>,
+}
+
+/// One classification rule. Rules are tried in order; the first that yields a class wins.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OsmRule {
+    /// OSM `highway` values this rule applies to; "*" matches any value.
+    pub highway: Vec<String>,
+    /// Only matches if one of the road's numbers (`ref`, split at ';') matches this pattern.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ref_pattern: Option<String>,
+    /// Fixed class for matching roads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class: Option<String>,
+    /// Take the class from this tag's value if it is a known class key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_from_tag: Option<String>,
+    /// Take the standard class of the road's administrative category, if it can be determined.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub class_from_category: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Los {
+    pub metric: LosMetric,
+    pub upper_bounds: LosBounds,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LosMetric {
+    Vc,
+}
+
+/// Inclusive upper V/C bounds of levels A to E; F is everything above E.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(non_snake_case)]
+pub struct LosBounds {
+    pub A: f32,
+    pub B: f32,
+    pub C: f32,
+    pub D: f32,
+    pub E: f32,
+}
+
+impl Profile {
+    pub fn road_class(&self, key: &str) -> Option<&RoadClass> {
+        self.road_classes.iter().find(|c| c.key == key)
+    }
+
+    /// Checks everything the type system cannot (references between sections, ranges, patterns)
+    /// and compiles the patterns.
+    pub(crate) fn validate(&mut self, file: &str) -> Result<(), ProfileError> {
+        let err = |key: &'static str, field: String| ProfileError::new(key, file, field);
+        let keys: HashSet<&str> = self.road_classes.iter().map(|c| c.key.as_str()).collect();
+        let known = |k: &str| keys.contains(k);
+
+        if self.road_classes.is_empty() {
+            return Err(err("profile.error.noClasses", "roadClasses".into()));
+        }
+        let mut seen = HashSet::new();
+        let mut ranks = HashSet::new();
+        for (i, c) in self.road_classes.iter().enumerate() {
+            let at = |f: &str| format!("roadClasses[{i}].{f}");
+            if !seen.insert(c.key.as_str()) {
+                return Err(err("profile.error.duplicateClass", at("key")).with_text("class", &c.key));
+            }
+            if !ranks.insert(c.rank) {
+                return Err(err("profile.error.duplicateRank", at("rank")));
+            }
+            if c.lanes_per_direction == 0 {
+                return Err(err("profile.error.notPositive", at("lanesPerDirection")));
+            }
+            for (name, v) in [
+                ("freeFlowSpeedKmh.urban", c.free_flow_speed_kmh.urban),
+                ("freeFlowSpeedKmh.rural", c.free_flow_speed_kmh.rural),
+                ("capacityPcuHLane.urban", c.capacity_pcu_h_lane.urban),
+                ("capacityPcuHLane.rural", c.capacity_pcu_h_lane.rural),
+                ("bpr.alpha", c.bpr.alpha),
+                ("bpr.beta", c.bpr.beta),
+                ("display.widthPx", c.display.width_px),
+            ] {
+                if !(v.is_finite() && v > 0.0) {
+                    return Err(err("profile.error.notPositive", at(name)));
+                }
+            }
+            if c.modes.is_empty() {
+                return Err(err("profile.error.empty", at("modes")));
+            }
+        }
+
+        for (i, rule) in self.connections.iter().enumerate() {
+            for (field, class) in std::iter::once(("from".to_owned(), &rule.from))
+                .chain(rule.allowed.iter().enumerate().map(|(j, c)| (format!("allowed[{j}]"), c)))
+            {
+                if !known(class) {
+                    return Err(err("profile.error.unknownClass", format!("connections[{i}].{field}"))
+                        .with_text("class", class));
+                }
+            }
+        }
+
+        let mut categories = Vec::new();
+        for (i, cat) in self.admin_categories.iter().enumerate() {
+            if !known(&cat.standard_class) {
+                return Err(err("profile.error.unknownClass", format!("adminCategories[{i}].standardClass"))
+                    .with_text("class", &cat.standard_class));
+            }
+            match Regex::new(&cat.ref_pattern) {
+                Ok(re) => categories.push(re),
+                Err(_) => return Err(err("profile.error.badPattern", format!("adminCategories[{i}].refPattern"))),
+            }
+        }
+
+        if self.osm_classification.rules.is_empty() {
+            return Err(err("profile.error.empty", "osmClassification.rules".into()));
+        }
+        let mut rules = Vec::new();
+        for (i, rule) in self.osm_classification.rules.iter().enumerate() {
+            let at = |f: &str| format!("osmClassification.rules[{i}].{f}");
+            let sources = [rule.class.is_some(), rule.class_from_tag.is_some(), rule.class_from_category]
+                .iter()
+                .filter(|b| **b)
+                .count();
+            if sources != 1 {
+                return Err(err("profile.error.ruleNeedsOneClassSource", format!("osmClassification.rules[{i}]")));
+            }
+            if let Some(class) = &rule.class
+                && !known(class)
+            {
+                return Err(err("profile.error.unknownClass", at("class")).with_text("class", class));
+            }
+            if rule.highway.is_empty() {
+                return Err(err("profile.error.empty", at("highway")));
+            }
+            match rule.ref_pattern.as_deref().map(Regex::new) {
+                None => rules.push(None),
+                Some(Ok(re)) => rules.push(Some(re)),
+                Some(Err(_)) => return Err(err("profile.error.badPattern", at("refPattern"))),
+            }
+        }
+
+        let b = self.los.upper_bounds;
+        let bounds = [("A", b.A), ("B", b.B), ("C", b.C), ("D", b.D), ("E", b.E)];
+        let mut previous = 0.0;
+        for (level, value) in bounds {
+            if !(value.is_finite() && value > previous) {
+                return Err(err("profile.error.notIncreasing", format!("los.upperBounds.{level}")));
+            }
+            previous = value;
+        }
+
+        self.patterns = Patterns { rules, categories };
+
+        for (name, info) in &self.parameters {
+            for source in &info.sources {
+                if !self.sources.iter().any(|s| &s.id == source) {
+                    return Err(err("profile.error.unknownSource", format!("parameters.{name}.sources"))
+                        .with_text("source", source));
+                }
+            }
+        }
+        Ok(())
+    }
+}

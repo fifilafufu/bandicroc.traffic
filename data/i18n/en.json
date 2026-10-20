@@ -137,5 +137,92 @@
     "startSlow": "10-second job",
     "startFail": "Job that fails",
     "startCrash": "Job that crashes"
+  },
+  "modes": {
+    "car": "cars",
+    "truck": "trucks",
+    "bus": "buses",
+    "bike": "bicycles",
+    "walk": "pedestrians"
+  },
+  "profile": {
+    "button": "Profile: {{name}}",
+    "open": "Open the country profile",
+    "title": "Country profile: {{name}}",
+    "close": "Close",
+    "reload": "Reload",
+    "loading": "Loading…",
+    "notLoaded": "The country profile is not loaded. Open the profile panel to see the error.",
+    "errorHintKeep": "Fix the profile file and click “Reload”. Until then the app uses the last profile that loaded correctly.",
+    "errorHintNone": "Fix the profile file and click “Reload”. Traffic cannot be calculated without a valid profile.",
+    "classes": {
+      "heading": "Road classes",
+      "class": "Class",
+      "name": "Name and function",
+      "designSpeed": "Design speed",
+      "ruralSlashStreet": "rural road / street",
+      "oneCarriageway": "{{speed}} with one carriageway",
+      "allowed": "allowed {{values}}",
+      "lanes": "Lanes per direction",
+      "freeFlow": "Free-flow speed",
+      "capacity": "Lane capacity",
+      "urbanSlashRural": "urban / rural",
+      "modes": "Allowed traffic",
+      "units": "Speeds in km/h, capacity in pcu/h per lane. Click a class code to open its glossary entry."
+    },
+    "connections": {
+      "heading": "Connections to the top road classes",
+      "rule": "A class {{from}} road connects only to classes: {{allowed}}",
+      "interchange": "(always through an interchange)."
+    },
+    "categories": {
+      "heading": "Administrative category and road class",
+      "rule": "{{category}} → standard class {{class}} (road number: {{pattern}})"
+    },
+    "osm": {
+      "heading": "How OpenStreetMap roads get their class",
+      "intro": "Rules are checked in order; the first one that gives a class decides.",
+      "anyRoad": "any road",
+      "ref": "number matches {{pattern}}",
+      "fromTag": "class from the {{tag}} tag",
+      "fromCategory": "standard class of the administrative category ({{tag}} tag or road number)",
+      "unmatched": "Roads that match no rule (such as footways, service roads and farm tracks) are not part of the road network for cars."
+    },
+    "statusHeading": "Sources and status of the values",
+    "status": {
+      "verified": "verified",
+      "draft": "draft",
+      "calibrated": "calibrated"
+    },
+    "parameters": {
+      "designSpeedKmh": "Design speed",
+      "lanesPerDirection": "Number of lanes",
+      "freeFlowSpeedKmh": "Free-flow speed",
+      "capacityPcuHLane": "Lane capacity",
+      "bpr": "BPR function parameters",
+      "modes": "Allowed traffic",
+      "adminCategories": "Administrative categories",
+      "connections": "Connections of classes A and S",
+      "osmClassification": "OSM data classification",
+      "los": "LOS thresholds"
+    },
+    "error": {
+      "syntax": "The profile file {{file}} has a syntax error at line {{line}}, column {{column}}.",
+      "io": "The profile file {{file}} cannot be read.",
+      "missingField": "The profile file {{file}} is missing the field {{field}}.",
+      "unknownField": "The profile file {{file}} contains an unknown field {{field}} (perhaps a typo).",
+      "unknownValue": "The field {{field}} in the profile file {{file}} has an unknown value “{{value}}”.",
+      "invalidValue": "The field {{field}} in the profile file {{file}} has an invalid value or type.",
+      "noClasses": "The profile file {{file}} defines no road classes ({{field}}).",
+      "duplicateClass": "Class {{class}} appears more than once in the profile file {{file}} ({{field}}).",
+      "duplicateRank": "The hierarchy rank in {{field}} is repeated in the profile file {{file}}.",
+      "notPositive": "The field {{field}} in the profile file {{file}} must be greater than zero.",
+      "empty": "The field {{field}} in the profile file {{file}} must not be empty.",
+      "unknownClass": "The field {{field}} in the profile file {{file}} refers to an unknown class “{{class}}”.",
+      "badPattern": "The pattern in {{field}} in the profile file {{file}} is not valid.",
+      "ruleNeedsOneClassSource": "Rule {{field}} in the profile file {{file}} must give exactly one way to choose the class: class, classFromTag or classFromCategory.",
+      "notIncreasing": "LOS thresholds must increase from A to E; fix {{field}} in the profile file {{file}}.",
+      "unknownSource": "The field {{field}} in the profile file {{file}} refers to an unknown source “{{source}}”."
+    }
   }
 }

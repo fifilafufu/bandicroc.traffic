@@ -2,46 +2,438 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "profile.schema.json",
   "title": "bandicroc.traffic country profile",
-  "description": "Country-specific traffic engineering values. Started in step 0.4 with LOS thresholds; step 1.1 adds road classes, capacities, speeds and OSM classification rules.",
+  "description": "Country-specific traffic engineering values. The app validates profiles in Rust (crate tm-profile); this schema gives editors autocompletion and is checked by npm test. Keep both in step.",
   "type": "object",
-  "required": ["id", "name", "los"],
+  "required": [
+    "id",
+    "name",
+    "sources",
+    "parameters",
+    "roadClasses",
+    "connections",
+    "adminCategories",
+    "osmClassification",
+    "los"
+  ],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
-    "id": { "type": "string", "pattern": "^[a-z]{2}$" },
-    "name": { "$ref": "#/$defs/text" },
-    "los": {
-      "description": "Level of service from the V/C ratio. A level applies when V/C is at most its upper bound (first match from A); F is everything above E's bound.",
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]{2}$"
+    },
+    "name": {
+      "$ref": "#/$defs/text"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "description": "Status and sources per parameter group, keyed by field name (e.g. capacityPcuHLane).",
       "type": "object",
-      "required": ["metric", "upperBounds", "status", "source"],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status",
+          "sources",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "roadClasses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "rank",
+          "name",
+          "function",
+          "designSpeedKmh",
+          "lanesPerDirection",
+          "freeFlowSpeedKmh",
+          "capacityPcuHLane",
+          "bpr",
+          "modes",
+          "display"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "function": {
+            "$ref": "#/$defs/text"
+          },
+          "designSpeedKmh": {
+            "type": "object",
+            "required": [
+              "rural",
+              "street"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "rural": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/speedRule"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "street": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/speedRule"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "lanesPerDirection": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "freeFlowSpeedKmh": {
+            "$ref": "#/$defs/byArea"
+          },
+          "capacityPcuHLane": {
+            "$ref": "#/$defs/byArea"
+          },
+          "bpr": {
+            "type": "object",
+            "required": [
+              "alpha",
+              "beta"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "alpha": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "beta": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "modes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "car",
+                "truck",
+                "bus",
+                "bike",
+                "walk"
+              ]
+            }
+          },
+          "display": {
+            "type": "object",
+            "required": [
+              "widthPx"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "widthPx": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "allowed",
+          "interchangeRequired"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interchangeRequired": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "adminCategories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "osmCategory",
+          "refPattern",
+          "standardClass"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "osmCategory": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refPattern": {
+            "type": "string"
+          },
+          "standardClass": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "osmClassification": {
+      "type": "object",
+      "required": [
+        "categoryTag",
+        "rules"
+      ],
       "additionalProperties": false,
       "properties": {
-        "metric": { "const": "vc" },
+        "categoryTag": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "highway"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "highway": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "refPattern": {
+                "type": "string"
+              },
+              "class": {
+                "type": "string"
+              },
+              "classFromTag": {
+                "type": "string"
+              },
+              "classFromCategory": {
+                "type": "boolean"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "class"
+                ]
+              },
+              {
+                "required": [
+                  "classFromTag"
+                ]
+              },
+              {
+                "required": [
+                  "classFromCategory"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "los": {
+      "description": "Level of service from the V/C ratio. A level applies when V/C is at most its upper bound (first match from A); F is everything above E's bound. Status and sources are under parameters.los.",
+      "type": "object",
+      "required": [
+        "metric",
+        "upperBounds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "const": "vc"
+        },
         "upperBounds": {
           "type": "object",
-          "required": ["A", "B", "C", "D", "E"],
+          "required": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
           "additionalProperties": false,
           "properties": {
-            "A": { "type": "number", "exclusiveMinimum": 0 },
-            "B": { "type": "number", "exclusiveMinimum": 0 },
-            "C": { "type": "number", "exclusiveMinimum": 0 },
-            "D": { "type": "number", "exclusiveMinimum": 0 },
-            "E": { "type": "number", "exclusiveMinimum": 0 }
+            "A": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "B": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "C": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "D": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "E": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
-        },
-        "status": { "enum": ["draft", "verified", "calibrated"] },
-        "source": { "type": "string", "minLength": 1 }
+        }
       }
     }
   },
   "$defs": {
     "text": {
       "type": "object",
-      "required": ["pl", "en"],
+      "required": [
+        "pl",
+        "en"
+      ],
       "additionalProperties": false,
       "properties": {
-        "pl": { "type": "string", "minLength": 1 },
-        "en": { "type": "string", "minLength": 1 }
+        "pl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified",
+        "calibrated"
+      ]
+    },
+    "byArea": {
+      "type": "object",
+      "required": [
+        "urban",
+        "rural"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "urban": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rural": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "speedRule": {
+      "type": "object",
+      "required": [
+        "standard",
+        "allowed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "standard": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "standardOneCarriageway": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
       }
     }
   }

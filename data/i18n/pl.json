@@ -137,5 +137,92 @@
     "startSlow": "Zadanie 10 s",
     "startFail": "Zadanie z błędem",
     "startCrash": "Zadanie z awarią"
+  },
+  "modes": {
+    "car": "samochody",
+    "truck": "ciężarówki",
+    "bus": "autobusy",
+    "bike": "rowery",
+    "walk": "piesi"
+  },
+  "profile": {
+    "button": "Profil: {{name}}",
+    "open": "Otwórz profil kraju",
+    "title": "Profil kraju: {{name}}",
+    "close": "Zamknij",
+    "reload": "Wczytaj ponownie",
+    "loading": "Wczytywanie…",
+    "notLoaded": "Profil kraju nie jest wczytany. Otwórz panel profilu, aby zobaczyć błąd.",
+    "errorHintKeep": "Popraw plik profilu i kliknij „Wczytaj ponownie”. Do tego czasu aplikacja używa ostatniego poprawnie wczytanego profilu.",
+    "errorHintNone": "Popraw plik profilu i kliknij „Wczytaj ponownie”. Bez poprawnego profilu nie można liczyć ruchu.",
+    "classes": {
+      "heading": "Klasy dróg",
+      "class": "Klasa",
+      "name": "Nazwa i funkcja",
+      "designSpeed": "Prędkość do projektowania",
+      "ruralSlashStreet": "zamiejska / ulica",
+      "oneCarriageway": "{{speed}} przy jednej jezdni",
+      "allowed": "dopuszczalne {{values}}",
+      "lanes": "Pasy na kierunek",
+      "freeFlow": "Prędkość w ruchu swobodnym",
+      "capacity": "Przepustowość pasa",
+      "urbanSlashRural": "miasto / poza miastem",
+      "modes": "Dozwolony ruch",
+      "units": "Prędkości w km/h, przepustowość w E/h na pas. Kliknij symbol klasy, aby otworzyć jej hasło w słowniczku."
+    },
+    "connections": {
+      "heading": "Połączenia z drogami najwyższych klas",
+      "rule": "Droga klasy {{from}} łączy się tylko z klasami: {{allowed}}",
+      "interchange": "(zawsze przez węzeł)."
+    },
+    "categories": {
+      "heading": "Kategoria administracyjna a klasa drogi",
+      "rule": "{{category}} → standardowo klasa {{class}} (numer drogi: {{pattern}})"
+    },
+    "osm": {
+      "heading": "Jak drogi z OpenStreetMap otrzymują klasę",
+      "intro": "Reguły są sprawdzane po kolei; decyduje pierwsza, która da klasę.",
+      "anyRoad": "każda droga",
+      "ref": "numer pasuje do {{pattern}}",
+      "fromTag": "klasa ze znacznika {{tag}}",
+      "fromCategory": "klasa standardowa kategorii administracyjnej (znacznik {{tag}} lub numer drogi)",
+      "unmatched": "Drogi niepasujące do żadnej reguły (np. chodniki, drogi serwisowe, drogi rolnicze) nie należą do sieci dla samochodów."
+    },
+    "statusHeading": "Źródła i status wartości",
+    "status": {
+      "verified": "zweryfikowane",
+      "draft": "wstępne",
+      "calibrated": "skalibrowane"
+    },
+    "parameters": {
+      "designSpeedKmh": "Prędkość do projektowania",
+      "lanesPerDirection": "Liczba pasów",
+      "freeFlowSpeedKmh": "Prędkość w ruchu swobodnym",
+      "capacityPcuHLane": "Przepustowość pasa",
+      "bpr": "Parametry funkcji BPR",
+      "modes": "Dozwolony ruch",
+      "adminCategories": "Kategorie administracyjne",
+      "connections": "Połączenia klas A i S",
+      "osmClassification": "Klasyfikacja danych OSM",
+      "los": "Progi PSR"
+    },
+    "error": {
+      "syntax": "Plik profilu {{file}} ma błąd składni w wierszu {{line}}, kolumna {{column}}.",
+      "io": "Nie można odczytać pliku profilu {{file}}.",
+      "missingField": "W pliku profilu {{file}} brakuje pola {{field}}.",
+      "unknownField": "Plik profilu {{file}} zawiera nieznane pole {{field}} (może to literówka).",
+      "unknownValue": "Pole {{field}} w pliku profilu {{file}} ma nieznaną wartość „{{value}}”.",
+      "invalidValue": "Pole {{field}} w pliku profilu {{file}} ma nieprawidłową wartość lub typ.",
+      "noClasses": "Plik profilu {{file}} nie definiuje żadnej klasy dróg ({{field}}).",
+      "duplicateClass": "Klasa {{class}} występuje w pliku profilu {{file}} więcej niż raz ({{field}}).",
+      "duplicateRank": "Pozycja w hierarchii w polu {{field}} powtarza się w pliku profilu {{file}}.",
+      "notPositive": "Pole {{field}} w pliku profilu {{file}} musi być większe od zera.",
+      "empty": "Pole {{field}} w pliku profilu {{file}} nie może być puste.",
+      "unknownClass": "Pole {{field}} w pliku profilu {{file}} wskazuje nieznaną klasę „{{class}}”.",
+      "badPattern": "Wzorzec w polu {{field}} w pliku profilu {{file}} jest nieprawidłowy.",
+      "ruleNeedsOneClassSource": "Reguła {{field}} w pliku profilu {{file}} musi podawać dokładnie jeden sposób wyboru klasy: class, classFromTag albo classFromCategory.",
+      "notIncreasing": "Progi PSR muszą rosnąć od A do E; popraw pole {{field}} w pliku profilu {{file}}.",
+      "unknownSource": "Pole {{field}} w pliku profilu {{file}} odwołuje się do nieznanego źródła „{{source}}”."
+    }
   }
 }

@@ -20,6 +20,8 @@ export interface GlossaryTerm {
   related: string[];
   /** LOS level entries show their V/C range from the active country profile. */
   losLevel?: LosLevel;
+  /** Set for country-specific terms (e.g. Polish road classes): the profile they belong to. */
+  profile?: string;
   demo?: string;
 }
 

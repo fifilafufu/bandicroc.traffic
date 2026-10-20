@@ -41,12 +41,17 @@ describe("keys used in code", () => {
     }
   }
 
-  it("Rust Message::new(...) keys exist in both languages", () => {
+  it("Rust message keys exist in both languages", () => {
+    // Keys reach messages in several ways (Message::new("…"), helpers like err("profile.error.…")),
+    // so every Rust string literal that looks like a key in one of our namespaces counts.
+    const namespaces = new Set(Object.keys(loadLocale("en")));
     const keys = new Set<string>();
-    for (const file of [...sourceFiles("crates", [".rs"]), ...sourceFiles("src-tauri/src", [".rs"])]) {
-      for (const m of read(file).matchAll(new RegExp(`Message::new\\(\\s*"(${KEY})"`, "g"))) {
-        // Keys inside the tm-msg crate's own tests are examples, not real messages.
-        if (!m[1]!.startsWith("test.")) keys.add(m[1]!);
+    const rustFiles = [...sourceFiles("crates", [".rs"]), ...sourceFiles("src-tauri/src", [".rs"])];
+    for (const file of rustFiles.filter((f) => !/[\\/]tests?\.rs$/.test(f))) {
+      // Test code holds field paths like "los.upperBounds.C" that only look like keys.
+      const code = read(file).split("#[cfg(test)]")[0]!;
+      for (const m of code.matchAll(new RegExp(`"(${KEY})"`, "g"))) {
+        if (namespaces.has(m[1]!.split(".")[0]!)) keys.add(m[1]!);
       }
     }
     expect(keys.size).toBeGreaterThan(0);

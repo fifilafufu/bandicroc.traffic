@@ -11,6 +11,8 @@ import { msg, translateMessage, type Message } from "./i18n/message";
 import { LosLegend } from "./LosLegend";
 import { GlossaryDialog } from "./glossary/GlossaryDialog";
 import { SettingsPanel } from "./settings/SettingsPanel";
+import { useProfileState } from "./profile";
+import { ProfilePanel } from "./profile/ProfilePanel";
 import { ErrorDialog } from "./errors/ErrorDialog";
 import { JobDemo } from "./jobs/JobDemo";
 import { JobStatus } from "./jobs/JobStatus";
@@ -21,6 +23,9 @@ export function App() {
   const [coreInfo, setCoreInfo] = useState<Message | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const closeProfile = useCallback(() => setProfileOpen(false), []);
+  const profileState = useProfileState();
 
   useEffect(() => {
     invoke<Message>("core_info")
@@ -33,6 +38,16 @@ export function App() {
       <header className="topbar">
         <span className="wordmark">{PRODUCT_NAME}</span>
         <div className="topbar-controls">
+          <button
+            type="button"
+            className={profileState.error ? "text-button warning" : "text-button"}
+            title={t("profile.open")}
+            aria-expanded={profileOpen}
+            onClick={() => setProfileOpen(true)}
+          >
+            {profileState.error && <span aria-hidden="true">⚠ </span>}
+            {t("profile.button", { name: profileState.profile ? profileState.profile.name[lang] : "—" })}
+          </button>
           <ThemeSwitch />
           <LanguageSwitch />
           <button
@@ -82,6 +97,7 @@ export function App() {
       </footer>
 
       {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+      {profileOpen && <ProfilePanel onClose={closeProfile} />}
       <GlossaryDialog />
       <ErrorDialog />
     </div>

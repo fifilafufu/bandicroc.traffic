@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { isLanguage } from "../i18n/language";
 import { formatLosRange, losRanges } from "../los";
 import { LosLine } from "../LosLine";
-import { ACTIVE_PROFILE } from "../profile";
+import { useProfile } from "../profile";
 import { closeGlossary, getTerm, openGlossary, useOpenGlossaryId } from ".";
 
 /** Shows one glossary entry; opened by clicking a term or a LOS letter. */
@@ -11,6 +11,7 @@ export function GlossaryDialog() {
   const { t, i18n } = useTranslation();
   const lang = isLanguage(i18n.language) ? i18n.language : "en";
   const id = useOpenGlossaryId();
+  const profile = useProfile();
   const term = id ? getTerm(id) : undefined;
   const titleId = useId();
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -37,8 +38,8 @@ export function GlossaryDialog() {
   if (!term) return null;
 
   const abbr = term.abbr?.[lang];
-  const range = term.losLevel
-    ? losRanges(ACTIVE_PROFILE.los.upperBounds).find((r) => r.level === term.losLevel)
+  const range = term.losLevel && profile
+    ? losRanges(profile.los.upperBounds).find((r) => r.level === term.losLevel)
     : undefined;
 
   return (
@@ -68,13 +69,13 @@ export function GlossaryDialog() {
         </p>
         <p className="glossary-short">{term.short[lang]}</p>
 
-        {term.losLevel && range && (
+        {term.losLevel && range && profile && (
           <div className="glossary-model">
             <LosLine level={term.losLevel} />
             <span>
               {t("glossary.inThisModel", {
                 range: formatLosRange(range, lang),
-                profile: ACTIVE_PROFILE.name[lang],
+                profile: profile.name[lang],
               })}
             </span>
           </div>
