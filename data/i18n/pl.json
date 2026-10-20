@@ -2,6 +2,17 @@
   "language": {
     "switchLabel": "Język"
   },
+  "theme": {
+    "switchLabel": "Motyw",
+    "system": "Auto",
+    "systemHint": "Jak w ustawieniach systemu Windows",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
+  "palette": {
+    "heading": "Kolory obciążenia dróg",
+    "caption": "Kolory <los>PSR</los> od A (ruch swobodny) do F (przeciążenie). Wynikają ze stopnia obciążenia <vc>V/C</vc> i pozostają rozróżnialne także przy zaburzeniach widzenia barw."
+  },
   "languageNames": {
     "pl": "Polski",
     "en": "English"

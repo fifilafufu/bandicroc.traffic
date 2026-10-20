@@ -5,7 +5,9 @@ const pl = flatten(loadLocale("pl"));
 const en = flatten(loadLocale("en"));
 const locales = { pl, en };
 
-const placeholders = (text: string) => [...text.matchAll(/\{\{\s*(\w+)/g)].map((m) => m[1]).sort();
+// {{variables}} and <tags> (rich-text components in <Trans>) must match between languages.
+const placeholders = (text: string) =>
+  [...text.matchAll(/\{\{\s*(\w+)|<(\/?\w+)>/g)].map((m) => m[1] ?? m[2]).sort();
 
 describe("translation files", () => {
   it("have exactly the same keys in Polish and English", () => {
@@ -20,7 +22,7 @@ describe("translation files", () => {
     }
   });
 
-  it("use the same {{placeholders}} in both languages", () => {
+  it("use the same {{placeholders}} and <tags> in both languages", () => {
     const mismatched = [...pl.keys()].filter(
       (k) => en.has(k) && placeholders(pl.get(k)!).join() !== placeholders(en.get(k)!).join(),
     );
@@ -51,12 +53,13 @@ describe("keys used in code", () => {
     expectKeysExist(keys, "Rust");
   });
 
-  it("UI t(...) and msg(...) keys exist in both languages", () => {
+  it("UI t(...), msg(...) and <Trans i18nKey=...> keys exist in both languages", () => {
     const keys = new Set<string>();
     const appFiles = sourceFiles("ui/src", [".ts", ".tsx"]).filter((f) => !/\.test\.tsx?$|testUtils/.test(f));
     for (const file of appFiles) {
-      for (const m of read(file).matchAll(new RegExp(`\\b(?:t|msg)\\(\\s*["'](${KEY})["']`, "g"))) {
-        keys.add(m[1]!);
+      const pattern = new RegExp(`\\b(?:t|msg)\\(\\s*["'](${KEY})["']|i18nKey="(${KEY})"`, "g");
+      for (const m of read(file).matchAll(pattern)) {
+        keys.add((m[1] ?? m[2])!);
       }
     }
     expect(keys.size).toBeGreaterThan(0);

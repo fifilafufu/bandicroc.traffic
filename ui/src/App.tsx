@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { PRODUCT_NAME } from "./product";
+import { Term } from "./glossary/Term";
 import { formatDate, formatNumber } from "./i18n/format";
 import { isLanguage } from "./i18n/language";
 import { msg, translateMessage, type Message } from "./i18n/message";
+import { LOS_LEVELS } from "./theme/palette";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -22,7 +25,10 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <span className="wordmark">{PRODUCT_NAME}</span>
-        <LanguageSwitch />
+        <div className="topbar-controls">
+          <ThemeSwitch />
+          <LanguageSwitch />
+        </div>
       </header>
 
       <main className="content">
@@ -32,9 +38,11 @@ export function App() {
 
           <h2>{t("formatDemo.heading")}</h2>
           <dl className="demo">
-            <dt>{t("formatDemo.flow")}</dt>
+            <dt>
+              <Term id="traffic-volume">{t("formatDemo.flow")}</Term>
+            </dt>
             <dd>
-              {formatNumber(12345.6, lang, 1)} {t("units.pcuPerHour")}
+              {formatNumber(12345.6, lang, 1)} <Term id="pcu">{t("units.pcuPerHour")}</Term>
             </dd>
             <dt>{t("formatDemo.length")}</dt>
             <dd>
@@ -43,6 +51,19 @@ export function App() {
             <dt>{t("formatDemo.date")}</dt>
             <dd>{formatDate(new Date(), lang)}</dd>
           </dl>
+
+          <h2>{t("palette.heading")}</h2>
+          <div className="los-scale">
+            {LOS_LEVELS.map((level) => (
+              <div key={level} className="los-step">
+                <span className="los-swatch" style={{ background: `var(--los-${level.toLowerCase()})` }} />
+                <span className="los-letter">{level}</span>
+              </div>
+            ))}
+          </div>
+          <p className="caption">
+            <Trans i18nKey="palette.caption" components={{ los: <Term id="los" />, vc: <Term id="vc-ratio" /> }} />
+          </p>
         </section>
       </main>
 

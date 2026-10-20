@@ -1,11 +1,6 @@
-/* Full theme tokens (light/dark, V/C palette) arrive in step 0.3. */
+/* Colours come from ui/src/theme/palette.ts, applied as CSS custom properties on <html>
+   (--bg, --surface, --border, --text, --text-muted, --accent, --los-a … --los-f). */
 :root {
-  --bg: #f6f4ef;
-  --surface: #fdfcfa;
-  --border: #e4e0d8;
-  --text: #4a4740;
-  --text-muted: #a8a49b;
-  --accent: #7a8fa6;
   font-family: "Segoe UI", system-ui, sans-serif;
   color: var(--text);
 }
@@ -34,23 +29,28 @@ body,
   border-bottom: 1px solid var(--border);
 }
 
+.topbar-controls {
+  display: flex;
+  gap: 10px;
+}
+
 .wordmark {
   color: var(--text-muted);
   font-size: 14px;
   letter-spacing: 0.08em;
 }
 
-.lang-switch {
+.segmented {
   display: flex;
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
 }
 
-.lang-switch button {
+.segmented button {
   font: inherit;
   font-size: 12px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   padding: 4px 10px;
   border: none;
   background: transparent;
@@ -58,9 +58,15 @@ body,
   cursor: pointer;
 }
 
-.lang-switch button.active {
+.segmented button.active {
   background: var(--accent);
   color: var(--surface);
+}
+
+.segmented button:focus-visible,
+.term:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .content {
@@ -68,10 +74,11 @@ body,
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow: auto;
 }
 
 .card {
-  max-width: 520px;
+  max-width: 540px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -86,7 +93,7 @@ body,
 
 .card h2 {
   margin: 20px 0 8px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -96,6 +103,12 @@ body,
 .card p {
   margin: 0;
   line-height: 1.5;
+}
+
+.card p.caption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .demo {
@@ -112,6 +125,79 @@ body,
 .demo dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* LOS palette preview: road-like bars, as they will appear on the map. */
+.los-scale {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.los-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.los-swatch {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.los-letter {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Glossary terms */
+.term {
+  text-decoration: underline dotted var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: help;
+  border-radius: 2px;
+}
+
+.term-tooltip {
+  position: fixed;
+  z-index: 100;
+  box-sizing: border-box; /* the width set in Term.tsx includes padding, so it never overflows the window */
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: none;
+}
+
+.term-tooltip.above {
+  transform: translateY(-100%);
+}
+
+.term-tooltip-name {
+  font-weight: 600;
+}
+
+.term-tooltip-abbr {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.term-tooltip-formula {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .statusbar {

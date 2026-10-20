@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "glossary.schema.json",
+  "title": "bandicroc.traffic glossary",
+  "description": "Bilingual glossary terms. Levels: 1 basic, 2 road hierarchy, 3 capacity and delay, 4 demand modelling, 5 assignment.",
+  "type": "object",
+  "required": ["terms"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/term" }
+    }
+  },
+  "$defs": {
+    "text": {
+      "description": "Text in both app languages.",
+      "type": "object",
+      "required": ["pl", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "pl": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    },
+    "term": {
+      "type": "object",
+      "required": ["id", "level", "term", "short", "long", "related"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "term": { "$ref": "#/$defs/text", "description": "Full name of the term." },
+        "abbr": { "$ref": "#/$defs/text", "description": "Short form shown in the UI, e.g. V/C, LOS/PSR." },
+        "short": { "$ref": "#/$defs/text", "description": "One- or two-sentence definition for tooltips." },
+        "long": { "$ref": "#/$defs/text", "description": "Longer explanation for the glossary browser." },
+        "formula": { "$ref": "#/$defs/text" },
+        "related": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "demo": {
+          "type": "string",
+          "description": "Identifier of a 'show me on the map' example (from step 5.1)."
+        }
+      }
+    }
+  }
+}

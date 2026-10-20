@@ -2,6 +2,17 @@
   "language": {
     "switchLabel": "Language"
   },
+  "theme": {
+    "switchLabel": "Theme",
+    "system": "Auto",
+    "systemHint": "Follow the Windows setting",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "palette": {
+    "heading": "Road congestion colours",
+    "caption": "<los>LOS</los> colours from A (free flow) to F (breakdown). They follow the <vc>V/C</vc> ratio and stay distinguishable with colour vision deficiency too."
+  },
   "languageNames": {
     "pl": "Polski",
     "en": "English"
