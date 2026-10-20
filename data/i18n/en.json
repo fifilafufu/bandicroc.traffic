@@ -40,7 +40,10 @@
       },
       "customHint": "You have custom colours for this theme. Changing the preset keeps them; use “Reset” to remove them.",
       "categories": {
-        "los": "Level of service (LOS)"
+        "los": "Level of service (LOS)",
+        "roadClass": "Road classes on the map",
+        "landscape": "Water and greenery on the map",
+        "roadSurface": "Roads in the detailed view"
       },
       "encodingNote": "Colour is never the only cue: the heavier the traffic, the thicker and more solid the line, and the LOS letter and V/C value are always available as numbers.",
       "custom": "custom",
@@ -49,7 +52,10 @@
       "invalidHex": "Enter a colour as #RRGGBB, e.g. #1294D0.",
       "reset": "Reset",
       "resetAria": "Reset to preset colour: {{name}}",
-      "resetAll": "Reset all colours to the preset"
+      "resetAll": "Reset all colours to the preset",
+      "roadClassHint": "Used in the simple city-wide view. The greys differ in lightness and line width, so they stay readable with any colour vision; the colour preset does not change them.",
+      "landscapeHint": "Pastel background under the roads. The colours differ in lightness, so they stay readable with any colour vision; all presets use the same values.",
+      "roadSurfaceHint": "Zoomed in, every road is drawn in one asphalt colour with a kerb outline; its width shows how big it is. The class colours above are used in the simple city-wide view. All presets use the same values."
     }
   },
   "languageNames": {
@@ -58,18 +64,13 @@
   },
   "welcome": {
     "title": "Road hierarchy simulator",
-    "body": "See how the design of a road network causes or prevents congestion. The map and the traffic model arrive in the next steps."
-  },
-  "formatDemo": {
-    "heading": "Number and date formatting",
-    "flow": "Traffic flow",
-    "length": "Network length",
-    "date": "Today"
+    "body": "See how the design of a road network causes or prevents congestion. Start by opening an OpenStreetMap extract of a city."
   },
   "units": {
     "pcuPerHour": "pcu/h",
     "kilometres": "km",
-    "kmPerHour": "km/h"
+    "kmPerHour": "km/h",
+    "metres": "m"
   },
   "core": {
     "info": "Simulation core, version {{version}}",
@@ -104,7 +105,8 @@
     "kinds": {
       "demoSlow": "Test job (10 s)",
       "demoFail": "Test job with an error",
-      "demoCrash": "Test job that crashes"
+      "demoCrash": "Test job that crashes",
+      "osmImport": "Map import"
     },
     "progressLabel": "Progress: {{name}}",
     "cancel": "Cancel",
@@ -204,7 +206,10 @@
       "adminCategories": "Administrative categories",
       "connections": "Connections of classes A and S",
       "osmClassification": "OSM data classification",
-      "los": "LOS thresholds"
+      "los": "LOS thresholds",
+      "osmSpeeds": "Speed limits from OSM",
+      "displayColor": "Road colours on the map",
+      "displayGeometry": "Road shape on the map"
     },
     "error": {
       "syntax": "The profile file {{file}} has a syntax error at line {{line}}, column {{column}}.",
@@ -222,7 +227,84 @@
       "badPattern": "The pattern in {{field}} in the profile file {{file}} is not valid.",
       "ruleNeedsOneClassSource": "Rule {{field}} in the profile file {{file}} must give exactly one way to choose the class: class, classFromTag or classFromCategory.",
       "notIncreasing": "LOS thresholds must increase from A to E; fix {{field}} in the profile file {{file}}.",
-      "unknownSource": "The field {{field}} in the profile file {{file}} refers to an unknown source “{{source}}”."
+      "unknownSource": "The field {{field}} in the profile file {{file}} refers to an unknown source “{{source}}”.",
+      "badColor": "The colour in {{field}} in the profile file {{file}} must be written as #RRGGBB.",
+      "upgradeNotHigher": "The class upgrade rule in {{field}} in the profile file {{file}} must lead to a class higher than the original one."
     }
+  },
+  "import": {
+    "open": "Open OSM file…",
+    "openShort": "File: {{file}}",
+    "openTitle": "Open another OpenStreetMap file",
+    "hint": "City extracts are available e.g. from BBBike (download.bbbike.org), whole regions from Geofabrik. The file is read on this computer; opening the same file again is much faster.",
+    "fileFilter": "OpenStreetMap extracts (.osm.pbf, .osm)",
+    "stage": {
+      "reading": "Reading the OSM file…",
+      "building": "Building the road network…"
+    },
+    "done": {
+      "file": "Imported {{file}}: {{roads}} road segments, {{km}} km, in {{seconds}} s.",
+      "cache": "Loaded {{file}} from the cache: {{roads}} road segments, {{km}} km, in {{seconds}} s."
+    },
+    "error": {
+      "read": "The file {{file}} cannot be read. Check that it still exists and is not open in another program.",
+      "format": "The file {{file}} is not a valid OpenStreetMap file (.osm.pbf or .osm).",
+      "noRoads": "The file {{file}} contains no roads for cars."
+    }
+  },
+  "network": {
+    "none": "No city has been loaded yet.",
+    "unknownRoad": "This road was not found in the network."
+  },
+  "map": {
+    "attribution": "© OpenStreetMap contributors"
+  },
+  "roadInfo": {
+    "label": "Road information",
+    "unnamed": "Unnamed road",
+    "close": "Close",
+    "ramp": "ramp",
+    "area": "Area",
+    "areas": {
+      "urban": "built-up area",
+      "rural": "outside built-up areas"
+    },
+    "length": "Length",
+    "traffic": "Traffic",
+    "oneWay": "one-way",
+    "twoWay": "two-way",
+    "direction": "Direction of travel",
+    "forward": "Direction 1",
+    "backward": "Direction 2",
+    "lanes": "Lanes",
+    "freeFlowSpeed": "Free-flow speed",
+    "capacity": "Capacity",
+    "speedSource": {
+      "maxspeedTag": "(limit {{limit}} km/h from OSM)",
+      "zoneCode": "(zone with a {{limit}} km/h limit)",
+      "classDefault": "(class default; no limit in OSM)"
+    },
+    "osmWay": "OpenStreetMap way: {{id}}",
+    "classReason": "Why this class:",
+    "classSource": {
+      "officialTag": "from the official class tag in OSM",
+      "roadNumber": "from the road number ({{ref}})",
+      "category": "from the road's administrative category (standard class under § 12)",
+      "osmType": "from the OSM road type (no other information)",
+      "ramp": "ramp: the class of the most important road it serves"
+    },
+    "upgrade": {
+      "lanes": "raised because it has at least 2 lanes in each direction",
+      "routeContinuity": "raised because this class prevails along the route"
+    }
+  },
+  "landscape": {
+    "water": "water",
+    "forest": "forests",
+    "green": "green areas"
+  },
+  "roadSurface": {
+    "asphalt": "asphalt",
+    "kerb": "kerb outline"
   }
 }

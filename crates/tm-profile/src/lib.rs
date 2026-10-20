@@ -9,7 +9,7 @@ mod classify;
 mod error;
 mod model;
 
-pub use classify::{Classification, Tags};
+pub use classify::{Classification, RuleKind, Tags, tagged_lanes_per_direction};
 pub use error::ProfileError;
 pub use model::*;
 

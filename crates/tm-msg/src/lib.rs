@@ -31,10 +31,7 @@ pub enum Param {
 
 impl Message {
     pub fn new(key: &'static str) -> Self {
-        Self {
-            key: Cow::Borrowed(key),
-            params: BTreeMap::new(),
-        }
+        Self { key: Cow::Borrowed(key), params: BTreeMap::new() }
     }
 
     pub fn num(mut self, name: &str, value: f64) -> Self {
@@ -59,10 +56,8 @@ mod tests {
 
     #[test]
     fn serialises_to_the_shape_the_ui_expects() {
-        let msg = Message::new("test.example")
-            .num("flow", 1234.5)
-            .text("version", "0.1.0")
-            .key("class", "roadClass.GP");
+        let msg =
+            Message::new("test.example").num("flow", 1234.5).text("version", "0.1.0").key("class", "roadClass.GP");
         let json = serde_json::to_value(&msg).unwrap();
         assert_eq!(
             json,

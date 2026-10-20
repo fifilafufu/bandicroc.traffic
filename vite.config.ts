@@ -19,6 +19,8 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     target: "es2022",
+    // MapLibre + deck.gl make one ~2 MB chunk; fine for a desktop app that loads it from disk.
+    chunkSizeWarningLimit: 3000,
   },
   test: {
     root: ".",

@@ -13,6 +13,13 @@ publish = false
 # simulation stays usable while developing (our own code still compiles fast).
 opt-level = 2
 
+# Geometry-heavy workspace crates too, so loading a city stays quick in dev builds.
+[profile.dev.package.tm-roadgfx]
+opt-level = 2
+
+[profile.dev.package.tm-osm]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

@@ -18,10 +18,25 @@ import type { Theme } from "./palette";
 export const LOS_LEVELS = ["A", "B", "C", "D", "E", "F"] as const;
 export type LosLevel = (typeof LOS_LEVELS)[number];
 
+/** Base map under the roads. */
+export const LANDSCAPE_KEYS = ["water", "forest", "green"] as const;
+export type LandscapeKey = (typeof LANDSCAPE_KEYS)[number];
+
+/** Road surfaces in the detailed view: one asphalt colour for every road, and the kerb outline. */
+export const ROAD_SURFACE_KEYS = ["asphalt", "kerb"] as const;
+export type RoadSurfaceKey = (typeof ROAD_SURFACE_KEYS)[number];
+
 export const COLOR_CATEGORIES = {
   los: LOS_LEVELS,
+  landscape: LANDSCAPE_KEYS,
+  roadSurface: ROAD_SURFACE_KEYS,
 } as const;
-export type ColorCategory = keyof typeof COLOR_CATEGORIES;
+/** Categories with a fixed set of keys and preset colours. */
+export type FixedColorCategory = keyof typeof COLOR_CATEGORIES;
+/** Categories whose keys come from the country profile (road classes); defaults from the profile. */
+export const PROFILE_COLOR_CATEGORIES = ["roadClass"] as const;
+export type ProfileColorCategory = (typeof PROFILE_COLOR_CATEGORIES)[number];
+export type ColorCategory = FixedColorCategory | ProfileColorCategory;
 
 export const PRESET_IDS = ["default", "deuteranopia", "protanopia", "tritanopia"] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
@@ -34,26 +49,40 @@ export const PRESET_TARGET: Record<PresetId, "all" | "deuteranopia" | "protanopi
   tritanopia: "tritanopia",
 };
 
-export type CategoryColors = { [C in ColorCategory]: Record<(typeof COLOR_CATEGORIES)[C][number], string> };
+export type CategoryColors = { [C in FixedColorCategory]: Record<(typeof COLOR_CATEGORIES)[C][number], string> };
+
+// Muted pastels under the roads, separated mainly by lightness so they work for every colour
+// vision type (checked in palette.test.ts); every preset uses them, and they can be changed.
+const LANDSCAPE: Record<Theme, Record<LandscapeKey, string>> = {
+  light: { water: "#B7DDF1", forest: "#B4CEA9", green: "#DDE3C8" },
+  dark: { water: "#103949", forest: "#313F2C", green: "#272C1F" },
+};
+
+// One asphalt grey for every road when zoomed in (width shows the road's size); the kerb is
+// darker in light mode and lighter in dark mode, so roads stand out on both (palette.test.ts).
+const ROAD_SURFACE: Record<Theme, Record<RoadSurfaceKey, string>> = {
+  light: { asphalt: "#9C9890", kerb: "#5F5B54" },
+  dark: { asphalt: "#55534E", kerb: "#A39F96" },
+};
 
 const los = (colors: readonly string[]) =>
   Object.fromEntries(LOS_LEVELS.map((level, i) => [level, colors[i]!])) as Record<LosLevel, string>;
 
 export const PRESETS: Record<PresetId, Record<Theme, CategoryColors>> = {
   default: {
-    light: { los: los(["#1294D0", "#078487", "#766803", "#783601", "#740113", "#261869"]) },
-    dark: { los: los(["#0B77A8", "#039599", "#B29E16", "#FC9C4E", "#FFB4A7", "#FFD0E8"]) },
+    light: { landscape: LANDSCAPE.light, roadSurface: ROAD_SURFACE.light, los: los(["#1294D0", "#078487", "#766803", "#783601", "#740113", "#261869"]) },
+    dark: { landscape: LANDSCAPE.dark, roadSurface: ROAD_SURFACE.dark, los: los(["#0B77A8", "#039599", "#B29E16", "#FC9C4E", "#FFB4A7", "#FFD0E8"]) },
   },
   deuteranopia: {
-    light: { los: los(["#028FF3", "#8C5EC6", "#993392", "#8D0362", "#710233", "#580008"]) },
-    dark: { los: los(["#0276AE", "#2487F1", "#AC8BF9", "#F88DED", "#FEAFD9", "#FED4C2"]) },
+    light: { landscape: LANDSCAPE.light, roadSurface: ROAD_SURFACE.light, los: los(["#028FF3", "#8C5EC6", "#993392", "#8D0362", "#710233", "#580008"]) },
+    dark: { landscape: LANDSCAPE.dark, roadSurface: ROAD_SURFACE.dark, los: los(["#0276AE", "#2487F1", "#AC8BF9", "#F88DED", "#FEAFD9", "#FED4C2"]) },
   },
   protanopia: {
-    light: { los: los(["#1193D7", "#4D66E6", "#A11A9A", "#8D0362", "#77002F", "#481E00"]) },
-    dark: { los: los(["#216DD5", "#CE5BB5", "#FD6AA9", "#FF94A7", "#FFB785", "#FFD4B9"]) },
+    light: { landscape: LANDSCAPE.light, roadSurface: ROAD_SURFACE.light, los: los(["#1193D7", "#4D66E6", "#A11A9A", "#8D0362", "#77002F", "#481E00"]) },
+    dark: { landscape: LANDSCAPE.dark, roadSurface: ROAD_SURFACE.dark, los: los(["#216DD5", "#CE5BB5", "#FD6AA9", "#FF94A7", "#FFB785", "#FFD4B9"]) },
   },
   tritanopia: {
-    light: { los: los(["#2AA049", "#637E00", "#656102", "#6B3F01", "#74011A", "#550129"]) },
-    dark: { los: los(["#057F64", "#6B931B", "#A9A123", "#FE9B50", "#FFB4A7", "#FDD3D3"]) },
+    light: { landscape: LANDSCAPE.light, roadSurface: ROAD_SURFACE.light, los: los(["#2AA049", "#637E00", "#656102", "#6B3F01", "#74011A", "#550129"]) },
+    dark: { landscape: LANDSCAPE.dark, roadSurface: ROAD_SURFACE.dark, los: los(["#057F64", "#6B931B", "#A9A123", "#FE9B50", "#FFB4A7", "#FDD3D3"]) },
   },
 };

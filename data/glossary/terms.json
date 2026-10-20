@@ -720,6 +720,129 @@
         "class-pl-s",
         "capacity"
       ]
+    },
+    {
+      "id": "built-up-area",
+      "level": 1,
+      "term": {
+        "pl": "Teren zabudowany",
+        "en": "Built-up area"
+      },
+      "short": {
+        "pl": "Obszar oznaczony znakami początku i końca terenu zabudowanego; obowiązuje w nim niższy limit prędkości (w Polsce 50 km/h).",
+        "en": "An area marked by built-up area signs, with a lower speed limit (50 km/h in Poland)."
+      },
+      "long": {
+        "pl": "W mieście drogi mają więcej skrzyżowań, przejść i parkujących pojazdów, więc te same klasy są wolniejsze i przenoszą mniej pojazdów niż poza miastem. Model bierze dla nich wartości „miejskie” z profilu kraju. Teren zabudowany rozpoznaje po kodzie strefy prędkości w OSM (np. PL:urban) albo po limicie prędkości.",
+        "en": "In towns, roads have more junctions, crossings and parked vehicles, so the same classes are slower and carry fewer vehicles than outside. The model uses the 'urban' values of the country profile there. It recognises built-up areas by the OSM speed zone code (e.g. PL:urban) or by the speed limit."
+      },
+      "related": [
+        "free-flow-speed",
+        "capacity"
+      ]
+    },
+    {
+      "id": "ramp",
+      "level": 2,
+      "term": {
+        "pl": "Łącznica",
+        "en": "Ramp"
+      },
+      "short": {
+        "pl": "Jednokierunkowa jezdnia w węźle, łącząca drogi na różnych poziomach.",
+        "en": "A one-way roadway in an interchange that connects roads at different levels."
+      },
+      "long": {
+        "pl": "Aplikacja przypisuje łącznicy klasę najważniejszej drogi, którą obsługuje, np. łącznica między drogą ekspresową a drogą główną ma klasę S.",
+        "en": "The app gives a ramp the class of the most important road it serves; e.g. a ramp between an expressway and a main road is class S."
+      },
+      "related": [
+        "interchange",
+        "road-class"
+      ]
+    },
+    {
+      "id": "lane",
+      "level": 1,
+      "term": {
+        "pl": "Pas ruchu",
+        "en": "Lane"
+      },
+      "short": {
+        "pl": "Część jezdni przeznaczona dla jednego rzędu pojazdów jadących w tym samym kierunku.",
+        "en": "The part of a carriageway for one line of vehicles travelling in the same direction."
+      },
+      "long": {
+        "pl": "Liczba pasów decyduje o przepustowości drogi: każdy pas przepuszcza określoną liczbę pojazdów na godzinę. Na mapie szerokość drogi wynika z rzeczywistej liczby pasów pomnożonej przez typową szerokość pasa dla jej klasy.",
+        "en": "The number of lanes sets a road’s capacity: each lane carries a certain number of vehicles per hour. On the map, a road’s width is its real number of lanes times the typical lane width of its class."
+      },
+      "related": [
+        "capacity",
+        "lane-taper",
+        "road-class"
+      ]
+    },
+    {
+      "id": "lane-taper",
+      "level": 2,
+      "term": {
+        "pl": "Klin pasa ruchu",
+        "en": "Lane taper"
+      },
+      "short": {
+        "pl": "Odcinek, na którym jezdnia stopniowo się poszerza lub zwęża, gdy przybywa lub ubywa pasa ruchu.",
+        "en": "A stretch where the carriageway gradually widens or narrows as a lane is added or dropped."
+      },
+      "long": {
+        "pl": "Pas nie pojawia się skokowo: kierowcy potrzebują długości, żeby płynnie zmienić tor jazdy. Im szybsza droga, tym dłuższy klin. Na mapie zmiana szerokości jest rozłożona na długość zależną od klasy drogi.",
+        "en": "A lane never appears all at once: drivers need distance to change course smoothly. The faster the road, the longer the taper. On the map the change of width is spread over a length that depends on the road class."
+      },
+      "related": [
+        "lane",
+        "design-speed"
+      ]
+    },
+    {
+      "id": "kerb-radius",
+      "level": 2,
+      "term": {
+        "pl": "Promień wyokrąglenia krawędzi jezdni",
+        "en": "Kerb radius"
+      },
+      "short": {
+        "pl": "Promień łuku, którym krawędź jezdni zakręca na narożniku skrzyżowania.",
+        "en": "The radius of the curve with which the kerb turns at the corner of a junction."
+      },
+      "long": {
+        "pl": "Duży promień pozwala skręcać szybciej i dużym pojazdom, ale wydłuża przejścia dla pieszych; mały promień zmusza do zwolnienia. Na drogach wyższych klas promienie są większe. Na mapie narożniki skrzyżowań są zaokrąglone promieniem zależnym od klas krzyżujących się dróg.",
+        "en": "A large radius lets vehicles, including large ones, turn faster but makes pedestrian crossings longer; a small radius makes drivers slow down. Higher road classes have larger radii. On the map, junction corners are rounded with a radius that depends on the classes of the crossing roads."
+      },
+      "related": [
+        "road-class",
+        "design-speed"
+      ]
+    },
+    {
+      "id": "grade-separation",
+      "level": 2,
+      "term": {
+        "pl": "Skrzyżowanie dwupoziomowe",
+        "en": "Grade separation"
+      },
+      "short": {
+        "pl": "Drogi krzyżują się na różnych wysokościach (wiadukt, most, tunel), więc ich strumienie ruchu się nie przecinają.",
+        "en": "Roads cross at different heights (flyover, bridge, tunnel), so their traffic streams do not cross."
+      },
+      "long": {
+        "pl": "Ruch na drodze górnej i dolnej nie musi się zatrzymywać, dlatego drogi klas A i S krzyżują się z innymi wyłącznie w ten sposób. Na mapie każdy poziom ma własny obrys, a wyższy poziom jest rysowany nad niższym.",
+        "en": "Traffic on the upper and the lower road never has to stop for the other, which is why class A and S roads cross other roads only this way. On the map each level has its own outline, and the higher level is drawn over the lower one."
+      },
+      "related": [
+        "interchange",
+        "ramp",
+        "class-pl-a",
+        "class-pl-s"
+      ]
     }
   ]
 }

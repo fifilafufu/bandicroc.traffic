@@ -13,7 +13,8 @@
     "connections",
     "adminCategories",
     "osmClassification",
-    "los"
+    "los",
+    "osmSpeeds"
   ],
   "additionalProperties": false,
   "properties": {
@@ -184,13 +185,59 @@
           "display": {
             "type": "object",
             "required": [
-              "widthPx"
+              "widthPx",
+              "color",
+              "laneMarkings",
+              "laneWidthM",
+              "kerbRadiusM",
+              "curveRadiusM",
+              "taperLengthM"
             ],
             "additionalProperties": false,
             "properties": {
               "widthPx": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "color": {
+                "type": "object",
+                "required": [
+                  "light",
+                  "dark"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "light": {
+                    "$ref": "#/$defs/hex"
+                  },
+                  "dark": {
+                    "$ref": "#/$defs/hex"
+                  }
+                }
+              },
+              "laneMarkings": {
+                "type": "boolean",
+                "description": "Draw lane markings at close zoom (local streets usually have none)."
+              },
+              "laneWidthM": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Width of one lane in metres (road width on the map = lanes × this)."
+              },
+              "kerbRadiusM": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Radius of the rounded kerb corners at junctions, in metres."
+              },
+              "curveRadiusM": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Largest radius used to smooth the corners of OSM centrelines, in metres."
+              },
+              "taperLengthM": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Length over which the road widens or narrows where the number of lanes changes, in metres."
               }
             }
           }
@@ -261,7 +308,9 @@
       "type": "object",
       "required": [
         "categoryTag",
-        "rules"
+        "rules",
+        "upgrades",
+        "routeContinuity"
       ],
       "additionalProperties": false,
       "properties": {
@@ -316,6 +365,39 @@
               }
             ]
           }
+        },
+        "upgrades": {
+          "description": "After the rules: roads of these classes with at least this many lanes in each direction get the target class (not for ramps or roads with an official class tag).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "fromClasses",
+              "minLanesPerDirection",
+              "toClass"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "fromClasses": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "minLanesPerDirection": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "toClass": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "routeContinuity": {
+          "type": "boolean",
+          "description": "Raise short lower-class stretches (of the upgrade classes) of a named route to the class that covers most of the route's length."
         }
       }
     },
@@ -363,6 +445,60 @@
               "exclusiveMinimum": 0
             }
           }
+        }
+      }
+    },
+    "osmSpeeds": {
+      "description": "How OSM speed tags become free-flow speeds and how roads are sorted into built-up (urban) and rural.",
+      "type": "object",
+      "required": [
+        "zones",
+        "zoneTags",
+        "ruralIfMaxspeedAtLeast",
+        "defaultArea",
+        "maxspeedFactor"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "speedKmh",
+              "area"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "speedKmh": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "area": {
+                "$ref": "#/$defs/area"
+              }
+            }
+          }
+        },
+        "zoneTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ruralIfMaxspeedAtLeast": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "defaultArea": {
+          "$ref": "#/$defs/area"
+        },
+        "maxspeedFactor": {
+          "$ref": "#/$defs/byArea"
         }
       }
     }
@@ -435,6 +571,16 @@
           }
         }
       }
+    },
+    "hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "area": {
+      "enum": [
+        "urban",
+        "rural"
+      ]
     }
   }
 }

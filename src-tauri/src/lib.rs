@@ -2,6 +2,7 @@
 //! All simulation logic lives in the `tm-*` crates; this crate only wires them to the UI.
 
 mod demo;
+mod network;
 mod profile;
 
 use std::backtrace::Backtrace;
@@ -53,11 +54,7 @@ fn cancel_job(id: JobId, jobs: State<JobRunner>) -> bool {
 fn install_panic_logger() {
     std::panic::set_hook(Box::new(|info| {
         let thread = std::thread::current();
-        log::error!(
-            "panic in thread '{}': {info}\n{}",
-            thread.name().unwrap_or("unnamed"),
-            Backtrace::force_capture()
-        );
+        log::error!("panic in thread '{}': {info}\n{}", thread.name().unwrap_or("unnamed"), Backtrace::force_capture());
     }));
 }
 
@@ -74,6 +71,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(log_plugin)
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             install_panic_logger();
             let handle = app.handle().clone();
@@ -84,6 +82,7 @@ pub fn run() {
             });
             app.manage(JobRunner::new(sink));
             app.manage(profile::ProfileState::default());
+            app.manage(network::NetworkState::default());
             // Load the profile now so problems show up in the log at start-up; the UI asks for it later.
             let _ = app.state::<profile::ProfileState>().load(app.handle());
             log::info!("bandicroc.traffic {} started", tm_core::CORE_VERSION);
@@ -95,7 +94,12 @@ pub fn run() {
             start_demo_job,
             cancel_job,
             profile::get_profile,
-            profile::reload_profile
+            profile::reload_profile,
+            network::import_osm,
+            network::network_info,
+            network::road_mesh_bytes,
+            network::base_map_geojson,
+            network::edge_info
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Tauri application");

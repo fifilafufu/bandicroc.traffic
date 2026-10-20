@@ -87,6 +87,8 @@ mod classification {
         assert_eq!(class_of(&p, &[("highway", "motorway"), ("ref", "S5")]), Some("S".into()));
         assert_eq!(class_of(&p, &[("highway", "motorway"), ("ref", "E261;S11")]), Some("S".into()));
         assert_eq!(class_of(&p, &[("highway", "trunk"), ("ref", "S11")]), Some("S".into()));
+        // Shared sections (S roads running on a motorway) are motorway.
+        assert_eq!(class_of(&p, &[("highway", "motorway"), ("ref", "A2;S5;S11")]), Some("A".into()));
     }
 
     #[test]
@@ -95,11 +97,46 @@ mod classification {
         assert_eq!(class_of(&p, &[("highway", "primary"), ("ref", "92")]), Some("GP".into()), "national road");
         assert_eq!(class_of(&p, &[("highway", "primary"), ("ref", "196")]), Some("G".into()), "voivodeship road");
         assert_eq!(class_of(&p, &[("highway", "tertiary"), ("ref", "2401P")]), Some("Z".into()), "county road");
-        assert_eq!(class_of(&p, &[("highway", "unclassified"), ("ref", "123456P")]), Some("L".into()), "municipal road");
+        assert_eq!(
+            class_of(&p, &[("highway", "unclassified"), ("ref", "123456P")]),
+            Some("L".into()),
+            "municipal road"
+        );
         assert_eq!(
             class_of(&p, &[("highway", "secondary"), ("highway:category:pl", "Wojewódzka")]),
             Some("G".into()),
             "category tag, any letter case"
+        );
+    }
+
+    #[test]
+    fn numeric_category_codes_are_understood() {
+        let p = pl();
+        assert_eq!(class_of(&p, &[("highway", "tertiary"), ("highway:category:pl", "2")]), Some("G".into()));
+        let c = p.classify(&tags(&[("highway", "tertiary"), ("highway:category:pl", "3")])).unwrap();
+        assert_eq!((c.class.as_str(), p.rule_kind(c.rule)), ("Z", RuleKind::Category));
+    }
+
+    #[test]
+    fn two_lanes_each_way_make_a_collector_a_main_road() {
+        let p = pl();
+        // Aleja Niepodległości in Poznań: county road (Z by category) with 2 + 2 lanes.
+        let al = |extra: &[(&str, &str)]| {
+            let mut t = vec![("highway", "tertiary"), ("highway:category:pl", "3")];
+            t.extend_from_slice(extra);
+            p.classify(&tags(&t)).unwrap()
+        };
+        let two_way = al(&[("lanes", "4")]);
+        assert_eq!((two_way.class.as_str(), two_way.upgrade), ("G", Some(0)));
+        assert_eq!(al(&[("lanes", "2"), ("oneway", "yes")]).class, "G", "one carriageway of a dual road");
+        assert_eq!(al(&[("lanes", "2")]).class, "Z", "1 + 1 lanes: stays a collector");
+        assert_eq!(al(&[("lanes:forward", "2"), ("lanes:backward", "1")]).class, "G");
+        // Not for access roads, ramps, or roads with an official class.
+        assert_eq!(class_of(&p, &[("highway", "residential"), ("lanes", "2"), ("oneway", "yes")]), Some("D".into()));
+        assert_eq!(class_of(&p, &[("highway", "tertiary_link"), ("lanes", "2"), ("oneway", "yes")]), Some("Z".into()));
+        assert_eq!(
+            class_of(&p, &[("highway", "tertiary"), ("highway:class:pl", "Z"), ("lanes", "4")]),
+            Some("Z".into())
         );
     }
 
@@ -203,6 +240,21 @@ mod errors {
         assert_eq!(e.key(), "profile.error.duplicateClass");
         let e = broken(|v| v["adminCategories"][0]["refPattern"] = serde_json::json!("(unclosed"));
         assert_eq!((e.key(), e.field()), ("profile.error.badPattern", Some("adminCategories[0].refPattern")));
+    }
+
+    #[test]
+    fn upgrades_must_raise_the_class() {
+        let e = broken(|v| v["osmClassification"]["upgrades"][0]["toClass"] = serde_json::json!("D"));
+        assert_eq!(
+            (e.key(), e.field()),
+            ("profile.error.upgradeNotHigher", Some("osmClassification.upgrades[0].fromClasses[0]"))
+        );
+    }
+
+    #[test]
+    fn colours_must_be_hex() {
+        let e = broken(|v| v["roadClasses"][2]["display"]["color"]["dark"] = serde_json::json!("grey"));
+        assert_eq!((e.key(), e.field()), ("profile.error.badColor", Some("roadClasses[2].display.color.dark")));
     }
 
     #[test]

@@ -1,9 +1,17 @@
 [package]
 name = "tm-osm"
-description = "OpenStreetMap import (.osm.pbf and Overpass) into raw features, classified using profile rules."
+description = "OpenStreetMap import (.osm.pbf and .osm XML) into a road network, classified using profile rules."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
+log = "0.4"
+osmpbf = "0.3"
+quick-xml = "0.42"
+tm-msg = { path = "../tm-msg" }
+tm-network = { path = "../tm-network" }
+tm-profile = { path = "../tm-profile" }
+tm-roadgfx = { path = "../tm-roadgfx" }
+

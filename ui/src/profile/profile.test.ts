@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PROJECT_ROOT, flatten, loadLocale } from "../i18n/testUtils";
+import { contrastRatio, hexToLinear, linearToLab } from "../theme/color";
+import { UI_PALETTES } from "../theme/palette";
 
 const profile = JSON.parse(readFileSync(join(PROJECT_ROOT, "data", "profiles", "pl.json"), "utf8"));
 const glossary = JSON.parse(readFileSync(join(PROJECT_ROOT, "data", "glossary", "terms.json"), "utf8"));
@@ -24,6 +26,22 @@ describe("Polish profile in the UI", () => {
       }
       for (const status of statuses) expect(keys.has(`profile.status.${status}`), `${lang}: ${status}`).toBe(true);
       for (const mode of modes) expect(keys.has(`modes.${mode}`), `${lang}: mode ${mode}`).toBe(true);
+    }
+  });
+
+  it("has map greys that are visible and ordered by class in both themes", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const bg = UI_PALETTES[theme].bg;
+      const lightness = profile.roadClasses.map((c: { key: string; display: { color: Record<string, string> } }) => {
+        const hex = c.display.color[theme]!;
+        expect(contrastRatio(hex, bg), `${theme} ${c.key} vs background`).toBeGreaterThanOrEqual(1.4);
+        return linearToLab(hexToLinear(hex))[0];
+      });
+      for (let i = 1; i < lightness.length; i++) {
+        // Higher classes stand out more: darker in light mode, lighter in dark mode.
+        if (theme === "light") expect(lightness[i]!).toBeGreaterThan(lightness[i - 1]!);
+        else expect(lightness[i]!).toBeLessThan(lightness[i - 1]!);
+      }
     }
   });
 

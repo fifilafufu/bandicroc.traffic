@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CVD_SIMULATIONS, contrastRatio, deltaE, hexToLinear, linearToLab, simulate } from "./color";
 import { LOS_ENCODING } from "./encoding";
 import { THEMES, UI_PALETTES } from "./palette";
-import { LOS_LEVELS, PRESETS, PRESET_IDS, PRESET_TARGET } from "./presets";
+import { LANDSCAPE_KEYS, LOS_LEVELS, PRESETS, PRESET_IDS, PRESET_TARGET, ROAD_SURFACE_KEYS } from "./presets";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { PROJECT_ROOT } from "../i18n/testUtils";
 import { flatten, loadLocale } from "../i18n/testUtils";
 
 // LOS colours are drawn as lines (non-text graphics): WCAG 2.1 asks for 3:1 against the background.
@@ -82,6 +85,51 @@ for (const preset of PRESET_IDS) {
   }
 }
 
+describe("base map colours (water, forest, green areas)", () => {
+  const profile = JSON.parse(readFileSync(join(PROJECT_ROOT, "data", "profiles", "pl.json"), "utf8"));
+  const lab = (hex: string, vision: string) => linearToLab(simulate(hexToLinear(hex), CVD_SIMULATIONS[vision]!));
+  for (const preset of PRESET_IDS) {
+    for (const theme of THEMES) {
+      const land = LANDSCAPE_KEYS.map((k) => PRESETS[preset][theme].landscape[k]);
+      const bg = UI_PALETTES[theme].bg;
+      it(`${preset}/${theme}: distinguishable from each other and the background for every vision type`, () => {
+        for (const vision of Object.keys(CVD_SIMULATIONS)) {
+          for (let i = 0; i < land.length; i++) {
+            expect(deltaE(lab(land[i]!, vision), lab(bg, vision)), `${vision} ${LANDSCAPE_KEYS[i]} vs background`).toBeGreaterThanOrEqual(5);
+            for (let j = i + 1; j < land.length; j++) {
+              expect(deltaE(lab(land[i]!, vision), lab(land[j]!, vision)), `${vision} ${LANDSCAPE_KEYS[i]}–${LANDSCAPE_KEYS[j]}`).toBeGreaterThanOrEqual(7);
+            }
+          }
+        }
+      });
+      it(`${preset}/${theme}: every road class stays visible on water and greenery`, () => {
+        for (const c of profile.roadClasses) {
+          for (let i = 0; i < land.length; i++) {
+            expect(contrastRatio(c.display.color[theme], land[i]!), `${c.key} on ${LANDSCAPE_KEYS[i]}`).toBeGreaterThanOrEqual(1.15);
+          }
+        }
+      });
+    }
+  }
+});
+
+describe("road surfaces in the detailed view", () => {
+  for (const preset of PRESET_IDS) {
+    for (const theme of THEMES) {
+      const { asphalt, kerb } = PRESETS[preset][theme].roadSurface;
+      const bg = UI_PALETTES[theme].bg;
+      it(`${preset}/${theme}: asphalt stands out from the page and the base map, the kerb from both`, () => {
+        expect(contrastRatio(asphalt, bg), "asphalt vs background").toBeGreaterThanOrEqual(2);
+        for (const k of LANDSCAPE_KEYS) {
+          expect(contrastRatio(asphalt, PRESETS[preset][theme].landscape[k]), `asphalt on ${k}`).toBeGreaterThanOrEqual(1.3);
+        }
+        expect(contrastRatio(kerb, asphalt), "kerb vs asphalt").toBeGreaterThanOrEqual(2);
+        expect(contrastRatio(kerb, bg), "kerb vs background").toBeGreaterThanOrEqual(2.5);
+      });
+    }
+  }
+});
+
 describe("congestion is not shown by colour alone", () => {
   it("line width grows clearly from A to F", () => {
     const widths = LOS_LEVELS.map((l) => LOS_ENCODING[l].widthFactor);
@@ -98,13 +146,15 @@ describe("congestion is not shown by colour alone", () => {
   });
 });
 
-it("every preset has a name and description in both languages", () => {
+it("every preset and base map colour has a name in both languages", () => {
   for (const lang of ["pl", "en"]) {
     const keys = flatten(loadLocale(lang));
     for (const id of PRESET_IDS) {
       expect(keys.has(`settings.colors.presets.${id}.name`), `${lang}: ${id}.name`).toBe(true);
       expect(keys.has(`settings.colors.presets.${id}.description`), `${lang}: ${id}.description`).toBe(true);
     }
+    for (const k of LANDSCAPE_KEYS) expect(keys.has(`landscape.${k}`), `${lang}: landscape.${k}`).toBe(true);
+    for (const k of ROAD_SURFACE_KEYS) expect(keys.has(`roadSurface.${k}`), `${lang}: roadSurface.${k}`).toBe(true);
   }
 });
 

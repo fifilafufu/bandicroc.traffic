@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { resolveColors } from "./colorSettings";
 import { getColorSettings, subscribeColors } from "./colorStore";
 import { UI_PALETTES, type Theme } from "./palette";
-import { COLOR_CATEGORIES, type ColorCategory } from "./presets";
+import { COLOR_CATEGORIES, type ColorCategory, type FixedColorCategory } from "./presets";
 
 export const THEME_MODES = ["system", "light", "dark"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
@@ -50,7 +50,7 @@ function cssVariables(theme: Theme): Record<string, string> {
     "--accent": ui.accent,
   };
   const data = resolveColors(getColorSettings(), theme);
-  for (const category of Object.keys(COLOR_CATEGORIES) as ColorCategory[]) {
+  for (const category of Object.keys(COLOR_CATEGORIES) as FixedColorCategory[]) {
     for (const [key, hex] of Object.entries(data[category])) vars[colorVar(category, key)] = hex;
   }
   return vars;

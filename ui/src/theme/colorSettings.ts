@@ -2,7 +2,19 @@
 // Pure functions only (no storage, no DOM), so they are easy to test.
 
 import { THEMES, type Theme } from "./palette";
-import { COLOR_CATEGORIES, PRESETS, PRESET_IDS, type CategoryColors, type ColorCategory, type PresetId } from "./presets";
+import {
+  COLOR_CATEGORIES,
+  PRESETS,
+  PRESET_IDS,
+  PROFILE_COLOR_CATEGORIES,
+  type CategoryColors,
+  type ColorCategory,
+  type FixedColorCategory,
+  type PresetId,
+} from "./presets";
+
+/** Keys of profile categories (road class codes such as "GP"). */
+const PROFILE_KEY = /^[A-Za-z0-9]{1,8}$/;
 
 export type Overrides = Partial<Record<ColorCategory, Record<string, string>>>;
 
@@ -47,11 +59,13 @@ export function parseColorSettings(raw: string | null): ColorSettings {
   for (const theme of THEMES) {
     const perTheme = rawOverrides && rawOverrides[theme];
     if (typeof perTheme !== "object" || perTheme === null) continue;
-    for (const category of Object.keys(COLOR_CATEGORIES) as ColorCategory[]) {
+    const categories: ColorCategory[] = [...(Object.keys(COLOR_CATEGORIES) as FixedColorCategory[]), ...PROFILE_COLOR_CATEGORIES];
+    for (const category of categories) {
       const perCategory = (perTheme as Record<string, unknown>)[category];
       if (typeof perCategory !== "object" || perCategory === null) continue;
-      const keys: readonly string[] = COLOR_CATEGORIES[category];
-      const valid = Object.entries(perCategory).filter(([k, v]) => keys.includes(k) && isHexColor(v));
+      const keyOk = (k: string) =>
+        category in COLOR_CATEGORIES ? (COLOR_CATEGORIES[category as FixedColorCategory] as readonly string[]).includes(k) : PROFILE_KEY.test(k);
+      const valid = Object.entries(perCategory).filter(([k, v]) => keyOk(k) && isHexColor(v));
       if (valid.length > 0) {
         overrides[theme][category] = Object.fromEntries(valid.map(([k, v]) => [k, (v as string).toUpperCase()]));
       }
@@ -64,7 +78,7 @@ export function parseColorSettings(raw: string | null): ColorSettings {
 export function resolveColors(settings: ColorSettings, theme: Theme): CategoryColors {
   const base = PRESETS[settings.preset][theme];
   const result = {} as Record<string, Record<string, string>>;
-  for (const category of Object.keys(COLOR_CATEGORIES) as ColorCategory[]) {
+  for (const category of Object.keys(COLOR_CATEGORIES) as FixedColorCategory[]) {
     result[category] = { ...base[category], ...settings.overrides[theme][category] };
   }
   return result as CategoryColors;

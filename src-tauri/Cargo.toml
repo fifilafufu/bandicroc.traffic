@@ -14,9 +14,16 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
 tauri-plugin-log = "2"
 tm-core = { path = "../crates/tm-core" }
 tm-jobs = { version = "0.1.0", path = "../crates/tm-jobs" }
 tm-msg = { path = "../crates/tm-msg" }
+tm-network = { version = "0.1.0", path = "../crates/tm-network" }
+tm-osm = { version = "0.1.0", path = "../crates/tm-osm" }
 tm-profile = { version = "0.1.0", path = "../crates/tm-profile" }
+tm-project = { version = "0.1.0", path = "../crates/tm-project" }
+tm-roadgfx = { path = "../crates/tm-roadgfx" }

@@ -4,8 +4,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { PRODUCT_NAME } from "./product";
-import { Term } from "./glossary/Term";
-import { formatDate, formatNumber } from "./i18n/format";
 import { isLanguage } from "./i18n/language";
 import { msg, translateMessage, type Message } from "./i18n/message";
 import { LosLegend } from "./LosLegend";
@@ -16,6 +14,9 @@ import { ProfilePanel } from "./profile/ProfilePanel";
 import { ErrorDialog } from "./errors/ErrorDialog";
 import { JobDemo } from "./jobs/JobDemo";
 import { JobStatus } from "./jobs/JobStatus";
+import { MapView } from "./map/MapView";
+import { RoadInfo } from "./map/RoadInfo";
+import { chooseAndImport, useNetwork } from "./network/store";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -26,6 +27,7 @@ export function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const closeProfile = useCallback(() => setProfileOpen(false), []);
   const profileState = useProfileState();
+  const network = useNetwork();
 
   useEffect(() => {
     invoke<Message>("core_info")
@@ -38,6 +40,11 @@ export function App() {
       <header className="topbar">
         <span className="wordmark">{PRODUCT_NAME}</span>
         <div className="topbar-controls">
+          {network.info && (
+            <button type="button" className="text-button" title={t("import.openTitle")} onClick={() => void chooseAndImport()}>
+              {t("import.openShort", { file: network.info.fileName })}
+            </button>
+          )}
           <button
             type="button"
             className={profileState.error ? "text-button warning" : "text-button"}
@@ -64,31 +71,25 @@ export function App() {
       </header>
 
       <main className="content">
-        <section className="card">
-          <h1>{t("welcome.title")}</h1>
-          <p>{t("welcome.body")}</p>
+        <MapView />
+        {!network.info && (
+          <section className="card welcome-card">
+            <h1>{t("welcome.title")}</h1>
+            <p>{t("welcome.body")}</p>
+            <div className="welcome-actions">
+              <button type="button" className="primary-button" onClick={() => void chooseAndImport()}>
+                {t("import.open")}
+              </button>
+            </div>
+            <p className="caption">{t("import.hint")}</p>
 
-          <h2>{t("formatDemo.heading")}</h2>
-          <dl className="demo">
-            <dt>
-              <Term id="traffic-volume">{t("formatDemo.flow")}</Term>
-            </dt>
-            <dd>
-              {formatNumber(12345.6, lang, 1)} <Term id="pcu">{t("units.pcuPerHour")}</Term>
-            </dd>
-            <dt>{t("formatDemo.length")}</dt>
-            <dd>
-              {formatNumber(1234.56, lang, 2)} {t("units.kilometres")}
-            </dd>
-            <dt>{t("formatDemo.date")}</dt>
-            <dd>{formatDate(new Date(), lang)}</dd>
-          </dl>
+            <h2>{t("legend.title")}</h2>
+            <LosLegend />
 
-          <h2>{t("legend.title")}</h2>
-          <LosLegend />
-
-          {import.meta.env.DEV && <JobDemo />}
-        </section>
+            {import.meta.env.DEV && <JobDemo />}
+          </section>
+        )}
+        <RoadInfo />
       </main>
 
       <footer className="statusbar">

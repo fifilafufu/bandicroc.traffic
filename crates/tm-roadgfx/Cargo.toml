@@ -1,0 +1,11 @@
+[package]
+name = "tm-roadgfx"
+description = "Road graphics: continuous, smoothed road surfaces, junction shapes and kerb outlines, built once per city for the map."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tm-network = { path = "../tm-network" }
+tm-profile = { path = "../tm-profile" }

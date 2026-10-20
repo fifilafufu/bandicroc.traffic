@@ -17,4 +17,8 @@ export function logError(context: string, detail: unknown): void {
 export function installGlobalErrorLogging(): void {
   window.addEventListener("error", (e) => logError("uncaught error", e.error ?? e.message));
   window.addEventListener("unhandledrejection", (e) => logError("unhandled promise rejection", e.reason));
+  // A blocked resource (Content Security Policy) would otherwise fail silently, e.g. a blank map.
+  document.addEventListener("securitypolicyviolation", (e) =>
+    logError("content security policy blocked", `${e.effectiveDirective} ${e.blockedURI}`),
+  );
 }

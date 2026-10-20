@@ -56,7 +56,9 @@ pub(crate) fn from_serde(err: serde_path_to_error::Error<serde_json::Error>, fil
         Category::Data => {
             let text = inner.to_string();
             let backticked = text.split('`').nth(1).unwrap_or_default().to_owned();
-            let join = |base: &str, name: &str| if base == "." || base.is_empty() { name.to_owned() } else { format!("{base}.{name}") };
+            let join = |base: &str, name: &str| {
+                if base == "." || base.is_empty() { name.to_owned() } else { format!("{base}.{name}") }
+            };
             if text.starts_with("missing field") {
                 ProfileError::new("profile.error.missingField", file, join(&path, &backticked))
             } else if text.starts_with("unknown field") {

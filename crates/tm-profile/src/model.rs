@@ -28,6 +28,7 @@ pub struct Profile {
     pub connections: Vec<ConnectionRule>,
     pub admin_categories: Vec<AdminCategory>,
     pub osm_classification: OsmClassification,
+    pub osm_speeds: OsmSpeeds,
     pub los: Los,
     /// Regular expressions compiled once at load time (classification runs for every OSM way).
     #[serde(skip)]
@@ -131,10 +132,69 @@ pub enum Mode {
     Walk,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Display {
     pub width_px: f32,
+    /// Map colour per theme, "#RRGGBB" (users can override it in Settings).
+    pub color: ThemeColors,
+    /// Draw lane markings at close zoom (local streets usually have none).
+    pub lane_markings: bool,
+    /// Width of one lane; the road surface on the map is lanes × this.
+    pub lane_width_m: f32,
+    /// Radius of the rounded kerb corners at junctions.
+    pub kerb_radius_m: f32,
+    /// Largest radius used to smooth the corners of OSM centrelines.
+    pub curve_radius_m: f32,
+    /// Length of the widening or narrowing where the number of lanes changes.
+    pub taper_length_m: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThemeColors {
+    pub light: String,
+    pub dark: String,
+}
+
+/// How OSM speed tags become free-flow speeds, and how roads are sorted into urban and rural.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OsmSpeeds {
+    /// Speed zone codes such as "PL:urban".
+    pub zones: Vec<SpeedZone>,
+    /// Tags that may hold a zone code.
+    pub zone_tags: Vec<String>,
+    /// Without a zone code, a road (other than ramps and the classes A/S) with a limit at least
+    /// this high counts as rural.
+    pub rural_if_maxspeed_at_least: f32,
+    pub default_area: Area,
+    /// Free-flow speed = OSM speed limit × factor.
+    pub maxspeed_factor: ByArea,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SpeedZone {
+    pub code: String,
+    pub speed_kmh: f32,
+    pub area: Area,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Area {
+    Urban,
+    Rural,
+}
+
+impl ByArea {
+    pub fn get(&self, area: Area) -> f32 {
+        match area {
+            Area::Urban => self.urban,
+            Area::Rural => self.rural,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -163,6 +223,19 @@ pub struct OsmClassification {
     /// OSM tag holding the administrative category, e.g. `highway:category:pl`.
     pub category_tag: String,
     pub rules: Vec<OsmRule>,
+    /// Applied after the rules: raise a road's class when its cross-section shows a higher
+    /// function (e.g. a "collector" with two lanes each way is really a main road).
+    pub upgrades: Vec<UpgradeRule>,
+    /// Raise short lower-class stretches of a named route to the route's dominant class.
+    pub route_continuity: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct UpgradeRule {
+    pub from_classes: Vec<String>,
+    pub min_lanes_per_direction: u8,
+    pub to_class: String,
 }
 
 /// One classification rule. Rules are tried in order; the first that yields a class wins.
@@ -246,9 +319,18 @@ impl Profile {
                 ("bpr.alpha", c.bpr.alpha),
                 ("bpr.beta", c.bpr.beta),
                 ("display.widthPx", c.display.width_px),
+                ("display.laneWidthM", c.display.lane_width_m),
+                ("display.kerbRadiusM", c.display.kerb_radius_m),
+                ("display.curveRadiusM", c.display.curve_radius_m),
+                ("display.taperLengthM", c.display.taper_length_m),
             ] {
                 if !(v.is_finite() && v > 0.0) {
                     return Err(err("profile.error.notPositive", at(name)));
+                }
+            }
+            for (theme, color) in [("light", &c.display.color.light), ("dark", &c.display.color.dark)] {
+                if !is_hex_color(color) {
+                    return Err(err("profile.error.badColor", at(&format!("display.color.{theme}"))));
                 }
             }
             if c.modes.is_empty() {
@@ -275,7 +357,9 @@ impl Profile {
             }
             match Regex::new(&cat.ref_pattern) {
                 Ok(re) => categories.push(re),
-                Err(_) => return Err(err("profile.error.badPattern", format!("adminCategories[{i}].refPattern"))),
+                Err(_) => {
+                    return Err(err("profile.error.badPattern", format!("adminCategories[{i}].refPattern")));
+                }
             }
         }
 
@@ -307,6 +391,43 @@ impl Profile {
             }
         }
 
+        for (i, zone) in self.osm_speeds.zones.iter().enumerate() {
+            if !(zone.speed_kmh.is_finite() && zone.speed_kmh > 0.0) {
+                return Err(err("profile.error.notPositive", format!("osmSpeeds.zones[{i}].speedKmh")));
+            }
+        }
+        for (name, v) in [
+            ("osmSpeeds.ruralIfMaxspeedAtLeast", self.osm_speeds.rural_if_maxspeed_at_least),
+            ("osmSpeeds.maxspeedFactor.urban", self.osm_speeds.maxspeed_factor.urban),
+            ("osmSpeeds.maxspeedFactor.rural", self.osm_speeds.maxspeed_factor.rural),
+        ] {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(err("profile.error.notPositive", name.to_owned()));
+            }
+        }
+
+        for (i, up) in self.osm_classification.upgrades.iter().enumerate() {
+            let at = |f: &str| format!("osmClassification.upgrades[{i}].{f}");
+            let Some(to) = self.road_class(&up.to_class) else {
+                return Err(err("profile.error.unknownClass", at("toClass")).with_text("class", &up.to_class));
+            };
+            for (j, from) in up.from_classes.iter().enumerate() {
+                match self.road_class(from) {
+                    None => {
+                        return Err(err("profile.error.unknownClass", at(&format!("fromClasses[{j}]")))
+                            .with_text("class", from));
+                    }
+                    Some(f) if f.rank <= to.rank => {
+                        return Err(err("profile.error.upgradeNotHigher", at(&format!("fromClasses[{j}]"))));
+                    }
+                    Some(_) => {}
+                }
+            }
+            if up.min_lanes_per_direction == 0 {
+                return Err(err("profile.error.notPositive", at("minLanesPerDirection")));
+            }
+        }
+
         let b = self.los.upper_bounds;
         let bounds = [("A", b.A), ("B", b.B), ("C", b.C), ("D", b.D), ("E", b.E)];
         let mut previous = 0.0;
@@ -329,4 +450,8 @@ impl Profile {
         }
         Ok(())
     }
+}
+
+fn is_hex_color(s: &str) -> bool {
+    s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
 }

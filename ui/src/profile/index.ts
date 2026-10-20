@@ -31,7 +31,15 @@ export interface RoadClass {
   capacityPcuHLane: { urban: number; rural: number };
   bpr: { alpha: number; beta: number };
   modes: Mode[];
-  display: { widthPx: number };
+  display: {
+    widthPx: number;
+    color: { light: string; dark: string };
+    laneMarkings: boolean;
+    laneWidthM: number;
+    kerbRadiusM: number;
+    curveRadiusM: number;
+    taperLengthM: number;
+  };
 }
 
 export interface ParameterInfo {

@@ -40,7 +40,10 @@
       },
       "customHint": "Masz własne kolory dla tego motywu. Zmiana zestawu ich nie usuwa; użyj „Przywróć”.",
       "categories": {
-        "los": "Poziom swobody ruchu (PSR)"
+        "los": "Poziom swobody ruchu (PSR)",
+        "roadClass": "Klasy dróg na mapie",
+        "landscape": "Woda i zieleń na mapie",
+        "roadSurface": "Drogi w widoku szczegółowym"
       },
       "encodingNote": "Kolor nie jest jedyną wskazówką: im większe obciążenie, tym grubsza i bardziej ciągła linia, a litera PSR i wartość V/C są zawsze dostępne jako liczby.",
       "custom": "własny",
@@ -49,7 +52,10 @@
       "invalidHex": "Wpisz kolor w formacie #RRGGBB, np. #1294D0.",
       "reset": "Przywróć",
       "resetAria": "Przywróć kolor z zestawu: {{name}}",
-      "resetAll": "Przywróć wszystkie kolory z zestawu"
+      "resetAll": "Przywróć wszystkie kolory z zestawu",
+      "roadClassHint": "Używane w uproszczonym widoku całego miasta. Szarości różnią się jasnością i grubością linii, więc są czytelne przy każdym rodzaju widzenia barw; zestaw kolorów ich nie zmienia.",
+      "landscapeHint": "Pastelowe tło pod drogami. Kolory różnią się jasnością, więc są czytelne przy każdym rodzaju widzenia barw; wszystkie zestawy używają tych samych wartości.",
+      "roadSurfaceHint": "Po przybliżeniu wszystkie drogi mają jeden kolor asfaltu i obrys krawężnika; o wielkości drogi świadczy jej szerokość. Kolory klas powyżej są używane w uproszczonym widoku całego miasta. Wszystkie zestawy używają tych samych wartości."
     }
   },
   "languageNames": {
@@ -58,18 +64,13 @@
   },
   "welcome": {
     "title": "Symulator hierarchii dróg",
-    "body": "Zobacz, jak układ sieci drogowej wywołuje korki albo im zapobiega. Mapa i model ruchu pojawią się w kolejnych krokach."
-  },
-  "formatDemo": {
-    "heading": "Formatowanie liczb i dat",
-    "flow": "Natężenie ruchu",
-    "length": "Długość sieci",
-    "date": "Dzisiaj"
+    "body": "Zobacz, jak układ sieci drogowej wywołuje korki albo im zapobiega. Zacznij od otwarcia wycinka mapy OpenStreetMap z miastem."
   },
   "units": {
     "pcuPerHour": "E/h",
     "kilometres": "km",
-    "kmPerHour": "km/h"
+    "kmPerHour": "km/h",
+    "metres": "m"
   },
   "core": {
     "info": "Rdzeń symulacji, wersja {{version}}",
@@ -104,7 +105,8 @@
     "kinds": {
       "demoSlow": "Zadanie testowe (10 s)",
       "demoFail": "Zadanie testowe z błędem",
-      "demoCrash": "Zadanie testowe z awarią"
+      "demoCrash": "Zadanie testowe z awarią",
+      "osmImport": "Import mapy"
     },
     "progressLabel": "Postęp: {{name}}",
     "cancel": "Anuluj",
@@ -204,7 +206,10 @@
       "adminCategories": "Kategorie administracyjne",
       "connections": "Połączenia klas A i S",
       "osmClassification": "Klasyfikacja danych OSM",
-      "los": "Progi PSR"
+      "los": "Progi PSR",
+      "osmSpeeds": "Limity prędkości z OSM",
+      "displayColor": "Kolory dróg na mapie",
+      "displayGeometry": "Kształt dróg na mapie"
     },
     "error": {
       "syntax": "Plik profilu {{file}} ma błąd składni w wierszu {{line}}, kolumna {{column}}.",
@@ -222,7 +227,84 @@
       "badPattern": "Wzorzec w polu {{field}} w pliku profilu {{file}} jest nieprawidłowy.",
       "ruleNeedsOneClassSource": "Reguła {{field}} w pliku profilu {{file}} musi podawać dokładnie jeden sposób wyboru klasy: class, classFromTag albo classFromCategory.",
       "notIncreasing": "Progi PSR muszą rosnąć od A do E; popraw pole {{field}} w pliku profilu {{file}}.",
-      "unknownSource": "Pole {{field}} w pliku profilu {{file}} odwołuje się do nieznanego źródła „{{source}}”."
+      "unknownSource": "Pole {{field}} w pliku profilu {{file}} odwołuje się do nieznanego źródła „{{source}}”.",
+      "badColor": "Kolor w polu {{field}} w pliku profilu {{file}} musi mieć postać #RRGGBB.",
+      "upgradeNotHigher": "Reguła podnoszenia klasy w polu {{field}} w pliku profilu {{file}} musi prowadzić do klasy wyższej niż klasa wyjściowa."
     }
+  },
+  "import": {
+    "open": "Otwórz plik OSM…",
+    "openShort": "Plik: {{file}}",
+    "openTitle": "Otwórz inny plik OpenStreetMap",
+    "hint": "Wycinki miast są dostępne np. w serwisie BBBike (download.bbbike.org), a całe regiony w Geofabrik. Plik jest wczytywany na tym komputerze; ponowne otwarcie tego samego pliku jest dużo szybsze.",
+    "fileFilter": "Wycinki OpenStreetMap (.osm.pbf, .osm)",
+    "stage": {
+      "reading": "Wczytywanie pliku OSM…",
+      "building": "Budowanie sieci dróg…"
+    },
+    "done": {
+      "file": "Zaimportowano {{file}}: {{roads}} odcinków dróg, {{km}} km, w {{seconds}} s.",
+      "cache": "Wczytano {{file}} z pamięci podręcznej: {{roads}} odcinków dróg, {{km}} km, w {{seconds}} s."
+    },
+    "error": {
+      "read": "Nie można odczytać pliku {{file}}. Sprawdź, czy plik nadal istnieje i nie jest otwarty w innym programie.",
+      "format": "Plik {{file}} nie jest poprawnym plikiem OpenStreetMap (.osm.pbf lub .osm).",
+      "noRoads": "W pliku {{file}} nie ma dróg dla samochodów."
+    }
+  },
+  "network": {
+    "none": "Nie wczytano jeszcze żadnego miasta.",
+    "unknownRoad": "Nie znaleziono tej drogi w sieci."
+  },
+  "map": {
+    "attribution": "© współtwórcy OpenStreetMap"
+  },
+  "roadInfo": {
+    "label": "Informacje o drodze",
+    "unnamed": "Droga bez nazwy",
+    "close": "Zamknij",
+    "ramp": "łącznica",
+    "area": "Obszar",
+    "areas": {
+      "urban": "teren zabudowany",
+      "rural": "poza terenem zabudowanym"
+    },
+    "length": "Długość",
+    "traffic": "Ruch",
+    "oneWay": "jednokierunkowy",
+    "twoWay": "dwukierunkowy",
+    "direction": "Kierunek ruchu",
+    "forward": "Kierunek 1",
+    "backward": "Kierunek 2",
+    "lanes": "Pasy ruchu",
+    "freeFlowSpeed": "Prędkość w ruchu swobodnym",
+    "capacity": "Przepustowość",
+    "speedSource": {
+      "maxspeedTag": "(limit {{limit}} km/h według OSM)",
+      "zoneCode": "(strefa z limitem {{limit}} km/h)",
+      "classDefault": "(wartość domyślna klasy; brak limitu w OSM)"
+    },
+    "osmWay": "Droga w OpenStreetMap: {{id}}",
+    "classReason": "Skąd ta klasa:",
+    "classSource": {
+      "officialTag": "z oficjalnego znacznika klasy w OSM",
+      "roadNumber": "z numeru drogi ({{ref}})",
+      "category": "z kategorii administracyjnej drogi (klasa standardowa według § 12)",
+      "osmType": "z typu drogi w OSM (brak innych danych)",
+      "ramp": "łącznica: klasa najważniejszej drogi, którą obsługuje"
+    },
+    "upgrade": {
+      "lanes": "podniesiona, bo ma co najmniej 2 pasy w każdym kierunku",
+      "routeContinuity": "podniesiona, bo taka klasa przeważa na tej trasie"
+    }
+  },
+  "landscape": {
+    "water": "woda",
+    "forest": "lasy",
+    "green": "tereny zielone"
+  },
+  "roadSurface": {
+    "asphalt": "asfalt",
+    "kerb": "obrys krawężnika"
   }
 }

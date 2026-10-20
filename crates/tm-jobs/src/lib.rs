@@ -35,11 +35,17 @@ pub enum JobError {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Outcome {
-    Completed { summary: Message },
+    Completed {
+        summary: Message,
+    },
     Cancelled,
-    Failed { error: Message },
+    Failed {
+        error: Message,
+    },
     /// The job panicked (a bug). Details are in the log; the app keeps running.
-    Crashed { error: Message },
+    Crashed {
+        error: Message,
+    },
 }
 
 /// Events sent to the UI.

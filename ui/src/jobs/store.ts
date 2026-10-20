@@ -18,12 +18,22 @@ function set(next: Jobs) {
   listeners.forEach((l) => l());
 }
 
+type FinishedEvent = Extract<JobEvent, { type: "finished" }>;
+const finishedListeners = new Set<(event: FinishedEvent) => void>();
+
+/** Lets other stores react when a job ends (e.g. load the network after an import). */
+export function onJobFinished(listener: (event: FinishedEvent) => void): () => void {
+  finishedListeners.add(listener);
+  return () => finishedListeners.delete(listener);
+}
+
 function onEvent(event: JobEvent) {
   set(applyJobEvent(jobs, event));
   if (event.type === "finished") {
     const { outcome } = event;
     if (outcome.type === "failed") showError(outcome.error);
     if (outcome.type === "crashed") showError(outcome.error, true);
+    finishedListeners.forEach((l) => l(event));
   }
 }
 
