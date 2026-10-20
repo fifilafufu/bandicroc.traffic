@@ -2,10 +2,294 @@
   "$schema": "./profile.schema.json",
   "id": "pl",
   "name": { "pl": "Polska", "en": "Poland" },
+  "sources": [
+    {
+      "id": "wt2022",
+      "title": "Rozporządzenie Ministra Infrastruktury z 24 czerwca 2022 r. w sprawie przepisów techniczno-budowlanych dotyczących dróg publicznych (Dz.U. 2022 poz. 1518)",
+      "url": "https://eli.gov.pl/eli/DU/2022/1518/ogl"
+    },
+    {
+      "id": "wt2025",
+      "title": "Rozporządzenie zmieniające z 25 września 2025 r. (Dz.U. 2025 poz. 1352), w mocy od 22 października 2025 r.",
+      "url": "https://eli.gov.pl/eli/DU/2025/1352/ogl"
+    },
+    { "id": "prd", "title": "Prawo o ruchu drogowym, art. 20 (dopuszczalne prędkości)" },
+    {
+      "id": "osmwiki",
+      "title": "OpenStreetMap Wiki: Key:highway:class:pl and Polish road tagging",
+      "url": "https://wiki.openstreetmap.org/wiki/Key:highway:class:pl"
+    },
+    {
+      "id": "macro",
+      "title": "Typical values used in macroscopic traffic models (to be checked against 'Metody oceny warunków ruchu i obliczania przepustowości', 2019)"
+    },
+    { "id": "bpr1964", "title": "Bureau of Public Roads, Traffic Assignment Manual (1964)" }
+  ],
+  "parameters": {
+    "designSpeedKmh": {
+      "status": "verified",
+      "sources": ["wt2022", "wt2025"],
+      "note": {
+        "pl": "§ 13 ust. 1 (drogi zamiejskie) i ust. 2 (ulice); dla GP poza miastem zmienione rozporządzeniem z 2025 r.",
+        "en": "§ 13 ust. 1 (rural roads) and ust. 2 (streets); GP rural changed by the 2025 amendment."
+      }
+    },
+    "lanesPerDirection": {
+      "status": "verified",
+      "sources": ["wt2022"],
+      "note": {
+        "pl": "Przekrój standardowy z § 15 ust. 1 i 4: A, S i GP 2/2, pozostałe klasy dwukierunkowe 1/2. Znaczniki pasów z OSM zastępują tę wartość dla konkretnej drogi.",
+        "en": "Standard cross-section from § 15 ust. 1 and 4: A, S and GP 2/2, other classes two-way 1/2. OSM lane tags override this per road."
+      }
+    },
+    "freeFlowSpeedKmh": {
+      "status": "draft",
+      "sources": ["prd", "wt2022"],
+      "note": {
+        "pl": "Na podstawie limitów prędkości (50 km/h w terenie zabudowanym, 90 km/h poza nim, do 140 km/h na autostradzie) i prędkości do projektowania, obniżonych w mieście ze względu na skrzyżowania i parkowanie. Znacznik maxspeed z OSM zastępuje tę wartość (krok 1.2).",
+        "en": "Based on legal limits (50 km/h in built-up areas, 90 km/h outside, up to 140 km/h on motorways) and design speeds, lowered in towns for junctions and parking. OSM maxspeed overrides this per road (step 1.2)."
+      }
+    },
+    "capacityPcuHLane": {
+      "status": "draft",
+      "sources": ["macro"],
+      "note": {
+        "pl": "Efektywna przepustowość pasa na odcinku, z uwzględnieniem typowego wpływu skrzyżowań, do czasu modelowania strat na skrzyżowaniach (E1).",
+        "en": "Effective link capacity per lane including the typical effect of junctions, until junction delay is modelled (E1)."
+      }
+    },
+    "bpr": {
+      "status": "draft",
+      "sources": ["bpr1964"],
+      "note": {
+        "pl": "Domyślnie α = 0,15 i β = 4 dla wszystkich klas.",
+        "en": "Default α = 0.15, β = 4 for all classes."
+      }
+    },
+    "modes": {
+      "status": "draft",
+      "sources": ["prd"],
+      "note": {
+        "pl": "Piesi i rowerzyści nie mogą korzystać z autostrad i dróg ekspresowych.",
+        "en": "Pedestrians and cyclists are not allowed on motorways and expressways."
+      }
+    },
+    "adminCategories": {
+      "status": "verified",
+      "sources": ["wt2022"],
+      "note": {
+        "pl": "Klasa standardowa dla kategorii z § 12 ust. 3. Wzorce numerów dróg to wstępna heurystyka.",
+        "en": "Standard class per category from § 12 ust. 3. Road number patterns are a draft heuristic."
+      }
+    },
+    "connections": {
+      "status": "verified",
+      "sources": ["wt2022"],
+      "note": {
+        "pl": "§ 57 ust. 1: A i S łączą się tylko z A, S, GP lub G (S także z Z), zawsze przez węzeł.",
+        "en": "§ 57 ust. 1: A and S connect only with A, S, GP or G (S also with Z), always through an interchange."
+      }
+    },
+    "osmClassification": {
+      "status": "draft",
+      "sources": ["osmwiki", "wt2022"],
+      "note": {
+        "pl": "Najpierw oficjalny znacznik klasy, jeśli jest zmapowany, potem numer i kategoria administracyjna, na końcu typ drogi w OSM.",
+        "en": "Uses the official class tag where mapped, then road numbers and administrative category, then the OSM highway type."
+      }
+    },
+    "los": {
+      "status": "draft",
+      "sources": ["macro"],
+      "note": {
+        "pl": "Uproszczony schemat oparty na V/C; do sprawdzenia z polskimi metodami obliczania przepustowości.",
+        "en": "Simplified V/C-based scheme; to be checked against Polish capacity methods."
+      }
+    }
+  },
+  "roadClasses": [
+    {
+      "key": "A",
+      "rank": 1,
+      "name": { "pl": "autostrada", "en": "motorway" },
+      "function": {
+        "pl": "Ruch dalekiego zasięgu między regionami i dużymi miastami; tylko węzły bezkolizyjne.",
+        "en": "Long-distance traffic between regions and large cities; grade-separated interchanges only."
+      },
+      "designSpeedKmh": { "rural": { "standard": 140, "allowed": [130, 120] }, "street": null },
+      "lanesPerDirection": 2,
+      "freeFlowSpeedKmh": { "urban": 110, "rural": 130 },
+      "capacityPcuHLane": { "urban": 1900, "rural": 2000 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus"],
+      "display": { "widthPx": 6 }
+    },
+    {
+      "key": "S",
+      "rank": 2,
+      "name": { "pl": "droga ekspresowa", "en": "expressway" },
+      "function": {
+        "pl": "Szybkie połączenia krajowe i obwodnice miast; węzły bezkolizyjne.",
+        "en": "Fast national links and city bypasses; grade-separated interchanges."
+      },
+      "designSpeedKmh": { "rural": { "standard": 130, "allowed": [120, 110, 100, 90] }, "street": null },
+      "lanesPerDirection": 2,
+      "freeFlowSpeedKmh": { "urban": 100, "rural": 120 },
+      "capacityPcuHLane": { "urban": 1800, "rural": 1900 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus"],
+      "display": { "widthPx": 5.5 }
+    },
+    {
+      "key": "GP",
+      "rank": 3,
+      "name": { "pl": "droga główna ruchu przyspieszonego", "en": "main road with accelerated traffic" },
+      "function": {
+        "pl": "Główne trasy przenoszące duży ruch przez miasto i region, z ograniczonym dostępem.",
+        "en": "Main routes carrying heavy traffic across the city and region, with limited access."
+      },
+      "designSpeedKmh": {
+        "rural": { "standard": 110, "standardOneCarriageway": 100, "allowed": [100, 90, 80] },
+        "street": { "standard": 70, "allowed": [60, 80] }
+      },
+      "lanesPerDirection": 2,
+      "freeFlowSpeedKmh": { "urban": 60, "rural": 100 },
+      "capacityPcuHLane": { "urban": 1500, "rural": 1700 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus", "bike", "walk"],
+      "display": { "widthPx": 5 }
+    },
+    {
+      "key": "G",
+      "rank": 4,
+      "name": { "pl": "droga główna", "en": "main road" },
+      "function": {
+        "pl": "Połączenia między dzielnicami i miastami; zbiera ruch z dróg zbiorczych.",
+        "en": "Links between districts and towns; collects traffic from collector roads."
+      },
+      "designSpeedKmh": {
+        "rural": { "standard": 100, "allowed": [90, 80, 70, 60] },
+        "street": { "standard": 60, "allowed": [50, 70] }
+      },
+      "lanesPerDirection": 1,
+      "freeFlowSpeedKmh": { "urban": 50, "rural": 90 },
+      "capacityPcuHLane": { "urban": 1100, "rural": 1400 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus", "bike", "walk"],
+      "display": { "widthPx": 4 }
+    },
+    {
+      "key": "Z",
+      "rank": 5,
+      "name": { "pl": "droga zbiorcza", "en": "collector road" },
+      "function": {
+        "pl": "Zbiera ruch z dróg lokalnych i dojazdowych i prowadzi go do dróg głównych.",
+        "en": "Collects traffic from local and access roads and leads it to main roads."
+      },
+      "designSpeedKmh": {
+        "rural": { "standard": 80, "allowed": [70, 60, 50, 40] },
+        "street": { "standard": 50, "allowed": [30, 40] }
+      },
+      "lanesPerDirection": 1,
+      "freeFlowSpeedKmh": { "urban": 40, "rural": 80 },
+      "capacityPcuHLane": { "urban": 800, "rural": 1200 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus", "bike", "walk"],
+      "display": { "widthPx": 3 }
+    },
+    {
+      "key": "L",
+      "rank": 6,
+      "name": { "pl": "droga lokalna", "en": "local road" },
+      "function": {
+        "pl": "Obsługuje ruch wewnątrz osiedla lub miejscowości; nie powinna przenosić ruchu tranzytowego.",
+        "en": "Serves traffic within a neighbourhood or village; should not carry through traffic."
+      },
+      "designSpeedKmh": {
+        "rural": { "standard": 60, "allowed": [50, 40] },
+        "street": { "standard": 40, "allowed": [30, 50] }
+      },
+      "lanesPerDirection": 1,
+      "freeFlowSpeedKmh": { "urban": 35, "rural": 60 },
+      "capacityPcuHLane": { "urban": 600, "rural": 900 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus", "bike", "walk"],
+      "display": { "widthPx": 2.2 }
+    },
+    {
+      "key": "D",
+      "rank": 7,
+      "name": { "pl": "droga dojazdowa", "en": "access road" },
+      "function": {
+        "pl": "Dojazd do budynków i posesji; najniższa klasa w hierarchii.",
+        "en": "Access to buildings and properties; the lowest class in the hierarchy."
+      },
+      "designSpeedKmh": {
+        "rural": { "standard": 40, "allowed": [30] },
+        "street": { "standard": 30, "allowed": [] }
+      },
+      "lanesPerDirection": 1,
+      "freeFlowSpeedKmh": { "urban": 25, "rural": 40 },
+      "capacityPcuHLane": { "urban": 400, "rural": 600 },
+      "bpr": { "alpha": 0.15, "beta": 4 },
+      "modes": ["car", "truck", "bus", "bike", "walk"],
+      "display": { "widthPx": 1.6 }
+    }
+  ],
+  "connections": [
+    { "from": "A", "allowed": ["A", "S", "GP", "G"], "interchangeRequired": true },
+    { "from": "S", "allowed": ["A", "S", "GP", "G", "Z"], "interchangeRequired": true }
+  ],
+  "adminCategories": [
+    {
+      "id": "national",
+      "name": { "pl": "droga krajowa", "en": "national road" },
+      "osmCategory": ["krajowa"],
+      "refPattern": "^\\d{1,2}$",
+      "standardClass": "GP"
+    },
+    {
+      "id": "voivodeship",
+      "name": { "pl": "droga wojewódzka", "en": "voivodeship road" },
+      "osmCategory": ["wojewódzka", "wojewodzka"],
+      "refPattern": "^\\d{3}$",
+      "standardClass": "G"
+    },
+    {
+      "id": "county",
+      "name": { "pl": "droga powiatowa", "en": "county road" },
+      "osmCategory": ["powiatowa"],
+      "refPattern": "^\\d{4}[A-Z]$",
+      "standardClass": "Z"
+    },
+    {
+      "id": "municipal",
+      "name": { "pl": "droga gminna", "en": "municipal road" },
+      "osmCategory": ["gminna"],
+      "refPattern": "^\\d{6}[A-Z]$",
+      "standardClass": "L"
+    }
+  ],
+  "osmClassification": {
+    "categoryTag": "highway:category:pl",
+    "rules": [
+      { "highway": ["*"], "classFromTag": "highway:class:pl" },
+      { "highway": ["motorway", "motorway_link", "trunk", "trunk_link"], "refPattern": "^S\\d", "class": "S" },
+      { "highway": ["motorway", "motorway_link"], "refPattern": "^A\\d", "class": "A" },
+      { "highway": ["motorway", "motorway_link"], "class": "A" },
+      {
+        "highway": ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified"],
+        "classFromCategory": true
+      },
+      { "highway": ["trunk", "trunk_link", "primary", "primary_link"], "class": "GP" },
+      { "highway": ["secondary", "secondary_link"], "class": "G" },
+      { "highway": ["tertiary", "tertiary_link"], "class": "Z" },
+      { "highway": ["unclassified"], "class": "L" },
+      { "highway": ["residential", "living_street", "road"], "class": "D" }
+    ]
+  },
   "los": {
     "metric": "vc",
-    "upperBounds": { "A": 0.6, "B": 0.7, "C": 0.8, "D": 0.9, "E": 1.0 },
-    "status": "draft",
-    "source": "Simplified V/C-based scheme (CLAUDE.md §5); to be checked against Polish capacity guidelines in step 1.1."
+    "upperBounds": { "A": 0.6, "B": 0.7, "C": 0.8, "D": 0.9, "E": 1.0 }
   }
 }
