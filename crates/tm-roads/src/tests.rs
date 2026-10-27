@@ -14,9 +14,21 @@ fn props(class: &str, fwd: u8, back: u8, level: i8) -> RoadProps {
 
 fn road(m: &RoadModel, pts: &[(f64, f64)], p: RoadProps) -> RoadModel {
     let points = pts.iter().map(|&(x, y)| V2::new(x, y)).collect();
-    apply(m, &Edit::AddRoad { points, props: p, snap_m: 3.0, start_slot: None, end_slot: None }, &style())
-        .expect("edit")
-        .model
+    apply(
+        m,
+        &Edit::AddRoad {
+            points,
+            props: p,
+            snap_m: 3.0,
+            start_slot: None,
+            end_slot: None,
+            start_align: None,
+            end_align: None,
+        },
+        &style(),
+    )
+    .expect("edit")
+    .model
 }
 
 fn built(m: &RoadModel) -> RoadMesh {
@@ -204,9 +216,21 @@ fn bytes_have_the_map_format() {
 /// A road drawn without snapping (as OpenStreetMap data arrives).
 fn loose(m: &RoadModel, pts: &[(f64, f64)], p: RoadProps) -> RoadModel {
     let points = pts.iter().map(|&(x, y)| V2::new(x, y)).collect();
-    apply(m, &Edit::AddRoad { points, props: p, snap_m: 0.0, start_slot: None, end_slot: None }, &style())
-        .expect("edit")
-        .model
+    apply(
+        m,
+        &Edit::AddRoad {
+            points,
+            props: p,
+            snap_m: 0.0,
+            start_slot: None,
+            end_slot: None,
+            start_align: None,
+            end_align: None,
+        },
+        &style(),
+    )
+    .expect("edit")
+    .model
 }
 
 fn junction_count(m: &RoadModel) -> usize {
@@ -300,6 +324,8 @@ fn careless_drawing_never_breaks_a_junction() {
                     snap_m: 0.0,
                     start_slot: None,
                     end_slot: None,
+                    start_align: None,
+                    end_align: None,
                 },
                 &style(),
             ) {
@@ -354,7 +380,15 @@ fn a_minor_road_gives_way_at_a_t_junction() {
 /// A road attached to some lanes of another road's end (at its start or its end).
 fn branch(m: &RoadModel, pts: &[(f64, f64)], class: &str, start: Option<LaneSlot>, end: Option<LaneSlot>) -> RoadModel {
     let points = pts.iter().map(|&(x, y)| V2::new(x, y)).collect();
-    let edit = Edit::AddRoad { points, props: props(class, 1, 1, 0), snap_m: 0.0, start_slot: start, end_slot: end };
+    let edit = Edit::AddRoad {
+        points,
+        props: props(class, 1, 1, 0),
+        snap_m: 0.0,
+        start_slot: start,
+        end_slot: end,
+        start_align: None,
+        end_align: None,
+    };
     apply(m, &edit, &style()).expect("edit").model
 }
 
@@ -378,11 +412,24 @@ fn a_four_lane_one_way_road_splits_two_and_two() {
     }
     let mesh = built(&m);
     assert_eq!(mesh.stats.junctions, 0, "a clean split, not a junction blob");
+    // An ordinary road forks like a fork in the road: the kerbs meet in a point, nothing between.
+    assert_eq!((gores(&mesh), stripes(&mesh)), (0, 0), "no filler between the branches");
+}
+
+/// Excluded-area stripes (four-corner pieces without side vectors).
+fn stripes(mesh: &RoadMesh) -> usize {
+    mesh.markings.iter().filter(|k| k.vertices.len() == 4 && k.side.iter().all(|s| s.len() == 0.0)).count()
+}
+
+#[test]
+fn a_fast_road_exit_gets_a_hatched_gore() {
+    let m = road(&RoadModel::default(), &[(0.0, 0.0), (100.0, 0.0)], props("GP", 4, 0, 0));
+    let trunk = m.roads[0].id;
+    let m = branch(&m, &[(100.0, 7.0), (260.0, 60.0)], "GP", slot(trunk, true, 0, 2), None);
+    let m = branch(&m, &[(100.0, -7.0), (260.0, -60.0)], "GP", slot(trunk, true, 2, 2), None);
+    let mesh = built(&m);
     assert_eq!(gores(&mesh), 1, "a paved gore between the branches");
-    // Excluded-area stripes (four-corner pieces without side vectors) in the gore.
-    assert!(
-        mesh.markings.iter().filter(|k| k.vertices.len() == 4 && k.side.iter().all(|s| s.len() == 0.0)).count() >= 4
-    );
+    assert!(stripes(&mesh) >= 4, "P-21 stripes in the gore");
 }
 
 #[test]
@@ -394,7 +441,7 @@ fn a_four_lane_one_way_road_splits_three_and_one() {
     let lanes: Vec<u8> = m.roads.iter().filter(|r| r.id != trunk).map(|r| r.props.lanes_forward).collect();
     assert_eq!(lanes, vec![3, 1]);
     let mesh = built(&m);
-    assert_eq!(gores(&mesh), 1);
+    assert_eq!(gores(&mesh), 0);
 }
 
 #[test]
@@ -423,7 +470,7 @@ fn two_roads_merge_into_one() {
         assert_eq!((r.props.lanes_forward, r.props.lanes_backward), (2, 0), "both flow into the trunk");
     }
     let mesh = built(&m);
-    assert_eq!((mesh.stats.junctions, gores(&mesh)), (0, 1));
+    assert_eq!((mesh.stats.junctions, gores(&mesh)), (0, 0));
 }
 
 #[test]
@@ -442,6 +489,8 @@ fn one_branch_leaves_the_other_lanes_free_with_a_kerb() {
             snap_m: 0.0,
             start_slot: slot(trunk, true, 1, 2),
             end_slot: None,
+            start_align: None,
+            end_align: None,
         },
         &style(),
     );
@@ -485,6 +534,8 @@ fn preview_shows_the_result_or_why_it_cannot_be_built() {
         snap_m: 0.0,
         start_slot: start,
         end_slot: None,
+        start_align: None,
+        end_align: None,
     };
     let (ok, mesh) = preview(&m, &add(slot(trunk, true, 0, 2)), &style(), SANDBOX_ORIGIN);
     assert!(ok.error.is_none() && ok.problems.is_empty(), "{ok:?}");
@@ -497,4 +548,173 @@ fn preview_shows_the_result_or_why_it_cannot_be_built() {
     let n = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
     assert_eq!((4 + n) % 4, 0);
     assert_eq!(u32::from_le_bytes([bytes[4 + n], bytes[5 + n], bytes[6 + n], bytes[7 + n]]), MESH_MAGIC);
+}
+
+#[test]
+fn picking_every_lane_of_a_road_end_simply_continues_the_road() {
+    let m = road(&RoadModel::default(), &[(90.0, 0.0), (0.0, 0.0)], props("L", 1, 1, 0));
+    let first = m.roads[0].id;
+    // As drawn with lane snapping: a 90° corner through both lanes of the end.
+    let m = branch(&m, &[(0.0, 0.0), (0.0, -80.0)], "L", slot(first, true, 0, 2), None);
+    assert!(m.slots().is_empty(), "an ordinary join, not a branch");
+    assert_eq!(m.roads.len(), 2);
+    assert_eq!(m.roads[0].to, m.roads[1].from, "joined at the road end's node");
+    built(&m);
+}
+
+/// The drawn points of a road's chain after building (bends, branches and all).
+fn drawn(m: &RoadModel, id: u32) -> Vec<V2> {
+    let mut cs = chain::chains(m, &style());
+    let node_pos = |n: u32| m.node(n).map_or(V2::default(), |n| n.at);
+    junction::spread_legs(&mut cs, &node_pos);
+    split::attach_branches(m, &mut cs, &style());
+    cs.into_iter().find(|c| c.pieces.iter().any(|p| p.road == id)).map(|c| c.pts).unwrap_or_default()
+}
+
+#[test]
+fn a_branch_turning_at_a_right_angle_never_swings_out() {
+    let m = road(&RoadModel::default(), &[(0.0, 0.0), (100.0, 0.0)], props("G", 4, 0, 0));
+    let trunk = m.roads[0].id;
+    let m = branch(&m, &[(100.0, 3.5), (220.0, 3.5)], "G", slot(trunk, true, 0, 2), None);
+    let m = branch(&m, &[(100.0, -3.5), (100.0, -110.0)], "G", slot(trunk, true, 2, 2), None);
+    built(&m);
+    let turning = m.roads.iter().find(|r| m.node(r.to).is_some_and(|n| n.at.y < -100.0)).expect("turning branch").id;
+    let pts = drawn(&m, turning);
+    let reach = pts.iter().map(|p| p.x).fold(f64::MIN, f64::max);
+    assert!(reach < 100.0 + 30.0, "turns close to the drawn corner (reaches x = {reach:.1})");
+    // One turn, never back and forth: the direction changes the same way all along.
+    let turns: Vec<f64> = pts.windows(3).map(|w| (w[1] - w[0]).cross(w[2] - w[1])).filter(|t| t.abs() > 1e-6).collect();
+    assert!(turns.iter().all(|t| *t < 0.0) || turns.iter().all(|t| *t > 0.0), "no S-curve");
+}
+
+#[test]
+fn side_roads_at_shallow_angles_enter_close_to_a_right_angle() {
+    for leaving in [true, false] {
+        for deg in [15.0_f64, 30.0, 45.0] {
+            let m = road(&RoadModel::default(), &[(-100.0, 0.0), (100.0, 0.0)], props("G", 1, 1, 0));
+            let (sn, cs) = deg.to_radians().sin_cos();
+            let far = (80.0 * cs, 80.0 * sn);
+            let pts = if leaving { [(0.0, 0.0), far] } else { [far, (0.0, 0.0)] };
+            let m = road(&m, &pts, props("L", 1, 1, 0));
+            built(&m);
+            let side = m.roads.iter().find(|r| r.props.class == "L").expect("side road").id;
+            let mut p = drawn(&m, side);
+            if !leaving {
+                p.reverse();
+            }
+            // Its direction 10 m out from the junction.
+            let k = p.iter().position(|q| q.len() > 10.0).expect("long enough");
+            let dir = (p[k] - p[k - 1]).norm();
+            let entry = dir.y.atan2(dir.x).to_degrees();
+            assert!(
+                entry >= 55.0,
+                "{deg}° side road ({}) enters at {entry:.0}°",
+                if leaving { "leaving" } else { "joining" }
+            );
+        }
+    }
+}
+
+/// A road whose end is placed beside a narrower road's free end.
+fn beside(m: &RoadModel, pts: &[(f64, f64)], p: RoadProps, align: Align) -> Result<RoadModel, tm_msg::Message> {
+    let points = pts.iter().map(|&(x, y)| V2::new(x, y)).collect();
+    let edit = Edit::AddRoad {
+        points,
+        props: p,
+        snap_m: 0.0,
+        start_slot: None,
+        end_slot: None,
+        start_align: None,
+        end_align: Some(align),
+    };
+    apply(m, &edit, &style()).map(|o| o.model)
+}
+
+#[test]
+fn roads_of_different_widths_join_the_same_way_whichever_comes_first() {
+    // A 3-lane road (2 lanes eastwards, 1 westwards) and a 2-lane road continuing it eastwards.
+    for (align, first, narrow) in [(Align::Left, 0, (1, 1)), (Align::Right, 1, (2, 0))] {
+        // Wide first: the narrow road picks the wide road's lanes along that edge.
+        let w = road(&RoadModel::default(), &[(0.0, 0.0), (100.0, 0.0)], props("G", 2, 1, 0));
+        let wide = w.roads[0].id;
+        let side = if align == Align::Left { 2.0 } else { -2.0 };
+        let edit = Edit::AddRoad {
+            points: vec![V2::new(100.0, side), V2::new(200.0, side)],
+            props: props("G", narrow.0, narrow.1, 0),
+            snap_m: 0.0,
+            start_slot: slot(wide, true, first, 2),
+            end_slot: None,
+            start_align: None,
+            end_align: None,
+        };
+        let a = apply(&w, &edit, &style()).expect("wide first").model;
+        // Narrow first: the wide road ends beside it.
+        let n = road(&RoadModel::default(), &[(100.0, 0.0), (200.0, 0.0)], props("G", narrow.0, narrow.1, 0));
+        let b = beside(&n, &[(0.0, 0.0), (100.0, 0.0)], props("G", 2, 1, 0), align).expect("narrow first");
+        for m in [&a, &b] {
+            let slots = m.slots();
+            assert_eq!(slots.len(), 1, "{align:?}: the narrow road is a lane-level branch");
+            assert_eq!((slots[0].2.first, slots[0].2.count), (first, 2), "{align:?}: the same lanes");
+            let mesh = built(m);
+            assert!(mesh.fills.iter().any(|f| f.vertices.len() == 4), "{align:?}: a square step across the free lane");
+        }
+        // The narrow road's lanes and the wide road's lanes along that edge run in one straight line.
+        let pts = |m: &RoadModel, lanes: (u8, u8)| {
+            let r = m.roads.iter().find(|r| (r.props.lanes_forward, r.props.lanes_backward) == lanes).expect("road");
+            (m.node(r.from).map(|n| n.at).unwrap_or_default(), m.node(r.to).map(|n| n.at).unwrap_or_default())
+        };
+        for m in [&a, &b] {
+            let (w0, w1) = pts(m, (2, 1));
+            let (n0, n1) = pts(m, narrow);
+            assert!((w0.y - w1.y).abs() < 0.01 && (n0.y - n1.y).abs() < 0.01, "{align:?}: both straight");
+            assert!(((n0.y - w1.y) - side).abs() < 0.01, "{align:?}: the narrow road continues the edge lanes");
+        }
+    }
+}
+
+#[test]
+fn aligning_lanes_that_run_the_wrong_way_is_refused_with_a_reason() {
+    let n = road(&RoadModel::default(), &[(100.0, 0.0), (200.0, 0.0)], props("G", 1, 1, 0));
+    // Its right edge would continue the two eastbound lanes: a two-way road cannot.
+    let err = beside(&n, &[(0.0, 0.0), (100.0, 0.0)], props("G", 2, 1, 0), Align::Right).unwrap_err();
+    assert_eq!(err.key, "sandbox.error.laneDirections");
+    // Nowhere near a narrower road's end.
+    let err = beside(&n, &[(0.0, 50.0), (60.0, 50.0)], props("G", 2, 1, 0), Align::Left).unwrap_err();
+    assert_eq!(err.key, "sandbox.error.alignNoEnd");
+}
+
+#[test]
+fn a_wider_road_started_from_a_narrower_road_end_continues_its_lanes_along_an_edge() {
+    // A 2-lane road (1 + 1) eastwards, then a 3-lane road (2 east + 1 west) drawn on from its end.
+    // Looking out of the wide road's start (westwards) its lanes left to right: the two eastbound
+    // ones (heading into it), then the westbound one. The two-way narrow road can only continue
+    // the right pair; the left pair runs one way and is refused.
+    for (align, ok) in [(Align::Left, false), (Align::Right, true)] {
+        let n = road(&RoadModel::default(), &[(0.0, 0.0), (100.0, 0.0)], props("G", 1, 1, 0));
+        let narrow = n.roads[0].id;
+        let edit = Edit::AddRoad {
+            points: vec![V2::new(100.0, 0.0), V2::new(200.0, 0.0)],
+            props: props("G", 2, 1, 0),
+            snap_m: 0.0,
+            start_slot: None,
+            end_slot: None,
+            start_align: Some(align),
+            end_align: None,
+        };
+        let m = apply(&n, &edit, &style()).map(|o| o.model);
+        if !ok {
+            assert_eq!(m.unwrap_err().key, "sandbox.error.laneDirections");
+            continue;
+        }
+        let m = m.expect("aligned on the right");
+        let slots = m.slots();
+        assert_eq!(slots.len(), 1, "the narrow road is a lane-level branch");
+        assert_eq!((slots[0].0, slots[0].2.first, slots[0].2.count), (narrow, 1, 2));
+        let mesh = built(&m);
+        assert!(mesh.fills.iter().any(|f| f.vertices.len() == 4), "a square step");
+        let wide = m.roads.iter().find(|r| r.id != narrow).expect("wide road");
+        let (a, b) =
+            (m.node(wide.from).map(|n| n.at).unwrap_or_default(), m.node(wide.to).map(|n| n.at).unwrap_or_default());
+        assert!((a.y - b.y).abs() < 0.01, "the wide road stays straight");
+    }
 }

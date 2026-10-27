@@ -333,11 +333,11 @@
     },
     "hint": {
       "select": "Click a road to see and change it.",
-      "road": "Click the start, then the end. Ending on a road joins it (a T-junction); crossing a road on the same level makes a crossroads. At the free end of a road, point at its lanes to pick the ones the new road continues from: the other lanes stay free for another road, and the road splits cleanly.",
+      "road": "Click the start, then the end. Ending on a road joins it (a T-junction); crossing a road on the same level makes a crossroads. At the free end of a road with a different number of lanes, point at its left edge, middle or right edge (or press Tab) to align the new road: aligned to an edge, the lanes there run straight on and the extra lanes end in a step where another road can branch off.",
       "curve": "Click the start, the bend point, then the end: the road follows one smooth curve.",
       "roundabout": "Click the centre. Roads on the same level that cross the ring join it.",
       "split": "Click a road to cut it in two, then give one part more lanes: the road widens gradually.",
-      "cancel": "Esc cancels."
+      "cancel": "Esc or right-click cancels."
     },
     "newRoad": "New road",
     "newRoundabout": "New roundabout",
@@ -378,7 +378,9 @@
       "splitAtEnd": "Click farther from the road's ends to split it.",
       "noPort": "That road end has changed; point at its lanes again.",
       "badSlot": "Those lanes are not at that road end; point at its lanes again.",
-      "laneTaken": "Another road already continues from these lanes."
+      "laneTaken": "Another road already continues from these lanes.",
+      "alignNoEnd": "Aligning to an edge needs the free end of a narrower road right here.",
+      "laneDirections": "These lanes run the other way: the roads cannot be aligned on this edge. Try the other edge or centred."
     },
     "snap": {
       "title": "Snapping",
@@ -403,7 +405,8 @@
         "angle": "Angle step",
         "parallel": "Parallel",
         "perpendicular": "Perpendicular",
-        "grid": "Grid"
+        "grid": "Grid",
+        "roadEnd": "Road end"
       }
     },
     "cursor": {
@@ -418,6 +421,12 @@
       "shape": "The road's shape would be broken.",
       "markings": "Markings would run off the road.",
       "overlap": "The branches would overlap."
+    },
+    "align": {
+      "left": "Aligned to the left edge",
+      "centre": "Centred",
+      "right": "Aligned to the right edge",
+      "tab": "Tab: other alignment"
     }
   }
 }

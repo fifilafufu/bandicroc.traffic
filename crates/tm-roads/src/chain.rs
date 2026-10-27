@@ -15,6 +15,10 @@ const TAPER_STEP_M: f64 = 1.0;
 const MAX_MITER: f64 = 2.5;
 /// Bent road ends are drawn in this many pieces.
 const BEND_STEPS: usize = 16;
+/// A branch's turn may go this far (degrees) past the drawn angle before heading to the drawn line.
+const TURN_OVERSHOOT_DEG: f64 = 12.0;
+/// Points of a reshaped road end closer than this (metres) are merged.
+const MIN_PIECE_M: f64 = 0.01;
 
 /// One road's stretch of a chain.
 #[derive(Debug, Clone, Copy)]
@@ -296,6 +300,137 @@ impl Chain {
     pub fn bend_end(&mut self, at_start: bool, dir: V2, len: f64) {
         let node = if at_start { self.pts[0] } else { self.pts[self.pts.len() - 1] };
         self.bend_end_from(at_start, node, dir, len, 1.0 / 3.0, 0.45);
+    }
+
+    /// A branch leaving its trunk: the road end moves to `from`, leaves along `dir` and turns on a
+    /// circular arc of at most `radius_m` into a straight line to the end of the road's first
+    /// straight stretch (never swinging out and back, whatever the angle). Returns false (and
+    /// changes nothing) when the road's start is not straight enough for that.
+    /// `lead_m`: a straight stretch along `dir` before the turn (so it happens clear of a junction).
+    #[allow(clippy::too_many_arguments)]
+    pub fn turn_end_from(
+        &mut self,
+        at_start: bool,
+        from: V2,
+        dir: V2,
+        lead_m: f64,
+        radius_m: f64,
+        min_radius_m: f64,
+    ) -> bool {
+        let total = self.length();
+        // Work looking out of the road end: the points from that end inwards.
+        let pts: Vec<V2> = if at_start { self.pts.clone() } else { self.pts.iter().rev().copied().collect() };
+        if pts.len() < 2 || total < 1.0 {
+            return false;
+        }
+        // The first straight stretch ends where the line turns by more than half a degree, or at
+        // the first point where one road hands over to the next (each keeps its own points).
+        let work_s = cumulative(&pts);
+        let boundary = |d: f64| {
+            self.pieces.iter().any(|p| {
+                let b = if at_start { p.s1 } else { total - p.s0 };
+                b < total - 1e-6 && (b - d).abs() < 1e-6
+            })
+        };
+        let first = (pts[1] - pts[0]).norm();
+        let mut j = 1;
+        while j + 1 < pts.len()
+            && !boundary(work_s[j])
+            && (pts[j + 1] - pts[j]).norm().dot(first) > 0.5_f64.to_radians().cos()
+        {
+            j += 1;
+        }
+        let q = pts[j];
+        let s_q: f64 = pts[..=j].windows(2).map(|w| (w[1] - w[0]).len()).sum();
+        let mut curve = vec![from];
+        if lead_m > 0.0 {
+            if lead_m > 0.6 * (q - from).len() {
+                return false;
+            }
+            curve.push(from + dir * lead_m);
+        }
+        let from = curve[curve.len() - 1];
+        let v = q - from;
+        let side = if dir.cross(v) >= 0.0 { 1.0 } else { -1.0 };
+        let n = dir.left() * side;
+        let vn = v.dot(n);
+        if vn > 1e-6 {
+            // The turn as drawn; the arc may turn a little further (it ends beside the drawn line
+            // and heads back to q), never so far that the road swings out and back.
+            let drawn = dir.angle_to(v).min(v.angle_to(dir));
+            let max_sweep = drawn + TURN_OVERSHOOT_DEG.to_radians();
+            // The largest radius that still leaves a tangent from the arc to q.
+            let mut r = radius_m.min(0.8 * v.dot(v) / (2.0 * vn));
+            let arc = |r: f64| {
+                let c = from + n * r;
+                let w = q - c;
+                let beta = (r / w.len()).acos();
+                let ang = w.y.atan2(w.x);
+                let at = |a: f64| c + V2::new(a.cos(), a.sin()) * r;
+                // The tangent point whose direction of travel heads to q.
+                let t = [ang + beta, ang - beta]
+                    .into_iter()
+                    .map(at)
+                    .find(|&t| (t - c).left().dot(q - t) * side > 0.0)
+                    .unwrap_or_else(|| at(ang));
+                let sweep = if side > 0.0 { (from - c).angle_to(t - c) } else { (t - c).angle_to(from - c) };
+                (c, sweep)
+            };
+            while r > min_radius_m && arc(r).1 > max_sweep {
+                r = (r * 0.85).max(min_radius_m);
+            }
+            if r < 1.0 {
+                return false;
+            }
+            let (c, sweep) = arc(r);
+            if sweep > max_sweep.max(std::f64::consts::FRAC_PI_6) * 1.5 {
+                return false;
+            }
+            let at = |a: f64| c + V2::new(a.cos(), a.sin()) * r;
+            let steps = ((sweep / 3.0_f64.to_radians()).max(sweep * r / 1.5)).ceil().max(1.0) as usize;
+            let a0 = (from - c).y.atan2((from - c).x);
+            // A tiny first piece exactly along `dir`, so the end's cross-section is square to it.
+            if curve.len() == 1 {
+                curve.push(from + dir * 0.02);
+            }
+            curve.extend((1..=steps).map(|k| at(a0 + side * sweep * k as f64 / steps as f64)));
+        }
+        // The arc may end right at q: no tiny last piece (its edges would point anywhere).
+        if (q - curve[curve.len() - 1]).len() < MIN_PIECE_M && curve.len() > 1 {
+            curve.pop();
+        }
+        curve.push(q);
+        let new_len: f64 = curve.windows(2).map(|w| (w[1] - w[0]).len()).sum();
+        let mut out: Vec<V2> = curve;
+        out.extend(&pts[j + 1..]);
+        out.dedup_by(|a, b| (*a - *b).len() < MIN_PIECE_M);
+        if !at_start {
+            out.reverse();
+        }
+        // Distances along the old line move with the new length of the replaced part.
+        let delta = new_len - s_q;
+        let map = |s: f64| {
+            if at_start {
+                if s <= s_q { s * new_len / s_q } else { s + delta }
+            } else if s >= total - s_q {
+                total - s_q + (s - (total - s_q)) * new_len / s_q
+            } else {
+                s
+            }
+        };
+        for p in &mut self.pieces {
+            p.s0 = map(p.s0);
+            p.s1 = map(p.s1);
+        }
+        for t in &mut self.tapers {
+            let end = map(t.at + t.len);
+            t.at = map(t.at);
+            t.len = end - t.at;
+        }
+        self.pts = out;
+        self.s = cumulative(&self.pts);
+        finish(self);
+        true
     }
 
     /// Like `bend_end`, but the road end also moves to `from` (a branch starting exactly on the

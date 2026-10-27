@@ -22,7 +22,7 @@ import {
   type SandboxInfo,
   type V2,
 } from "./model";
-import { DEFAULT_SNAP, snapPoint, type Snap, type SnapSettings } from "./snapping";
+import { DEFAULT_SNAP, portKey, snapPoint, type Alignment, type Snap, type SnapSettings } from "./snapping";
 
 export type Tool = "select" | "road" | "curve" | "roundabout" | "split";
 
@@ -63,8 +63,12 @@ export interface SandboxState {
   tool: Tool;
   /** Points clicked so far with a drawing tool… */
   draft: readonly V2[];
-  /** …and the lanes the road's start is attached to, if it starts on some lanes of a road end. */
+  /** …and the lanes the road's start is attached to, if it starts on some lanes of a road end… */
   draftSlot: LaneSlot | null;
+  /** …or the edge it is aligned to, if it starts beside a narrower road's end. */
+  draftAlign: "left" | "right" | null;
+  /** An alignment chosen with Tab at a road end (until the pointer leaves it). */
+  alignment: { port: string; alignment: Alignment } | null;
   pointer: Pointer | null;
   preview: DraftPreview | null;
   /** Properties of new roads. */
@@ -103,6 +107,8 @@ let state: SandboxState = {
   tool: "road",
   draft: [],
   draftSlot: null,
+  draftAlign: null,
+  alignment: null,
   pointer: null,
   preview: null,
   props: { class: "L", lanesForward: 1, lanesBackward: 1, level: 0 },
@@ -173,12 +179,12 @@ export function redo() {
 
 export function setSandboxActive(active: boolean) {
   save(MODE_KEY, active ? "sandbox" : "city");
-  set({ active, draft: [], draftSlot: null, preview: null });
+  set({ active, draft: [], draftSlot: null, draftAlign: null, preview: null });
   if (active && !state.mesh) void rebuild(state.model);
 }
 
 export function setTool(tool: Tool) {
-  set({ tool, draft: [], draftSlot: null, preview: null });
+  set({ tool, draft: [], draftSlot: null, draftAlign: null, preview: null });
 }
 
 export function setNewRoadProps(props: Partial<RoadProps>) {
@@ -205,7 +211,7 @@ export function selectRoad(id: number | null) {
 }
 
 export function cancelDraft() {
-  if (state.draft.length || state.preview) set({ draft: [], draftSlot: null, preview: null });
+  if (state.draft.length || state.preview) set({ draft: [], draftSlot: null, draftAlign: null, preview: null });
 }
 
 /** The snapped position for a pointer position (metres), with the current tool and settings. */
@@ -221,12 +227,32 @@ export function snapFor(raw: V2, radiusM: number): Snap {
     from: state.draft[state.draft.length - 1] ?? null,
     radiusM,
     lanes: state.props.lanesForward + state.props.lanesBackward,
+    alignment: state.alignment,
   });
 }
 
+/** Tab at a road end: the next possible alignment (left edge, centred, right edge). */
+export function cycleAlignment(): boolean {
+  const p = state.pointer;
+  const join = p?.snap.join;
+  if (!p || !join || join.options.length < 2) return false;
+  const next = join.options[(join.options.indexOf(join.chosen) + 1) % join.options.length]!;
+  set({ alignment: { port: portKey(join.port), alignment: next } });
+  pointerMove(p.raw, p.screen, lastRadiusM);
+  return true;
+}
+
+let lastRadiusM = 0;
+
 /** The pointer moved over the map (while a drawing tool is active). */
 export function pointerMove(raw: V2, screen: [number, number], radiusM: number) {
-  const snap = snapFor(raw, radiusM);
+  lastRadiusM = radiusM;
+  let snap = snapFor(raw, radiusM);
+  // A Tab choice lasts while the pointer stays at that road end.
+  if (state.alignment && (!snap.join || portKey(snap.join.port) !== state.alignment.port)) {
+    set({ alignment: null });
+    snap = snapFor(raw, radiusM);
+  }
   set({ pointer: { raw, snap, screen } });
   schedulePreview(radiusM);
 }
@@ -236,7 +262,7 @@ export function pointerLeave() {
 }
 
 /** The edit the current draft and pointer would make. */
-function plannedEdit(at: V2, endSlot: LaneSlot | null, snapM: number): Edit | null {
+function plannedEdit(at: V2, endSlot: LaneSlot | null, snapM: number, endAlign: "left" | "right" | null = null): Edit | null {
   const { tool, props, draft } = state;
   if (tool === "roundabout") return { type: "addRoundabout", centre: at, radiusM: state.ringRadiusM, props };
   if ((tool !== "road" && tool !== "curve") || draft.length === 0) return null;
@@ -247,8 +273,14 @@ function plannedEdit(at: V2, endSlot: LaneSlot | null, snapM: number): Edit | nu
     snapM,
     ...(state.draftSlot ? { startSlot: state.draftSlot } : {}),
     ...(endSlot ? { endSlot } : {}),
+    ...(state.draftAlign ? { startAlign: state.draftAlign } : {}),
+    ...(endAlign ? { endAlign } : {}),
   };
 }
+
+/** A centred join at a road end needs the end itself (even with "Ends" snapping off). */
+const joinSnapM = (snap: Snap, snapM: number) => (snap.kind === "roadEnd" ? Math.max(snapM, JOIN_M) : snapM);
+const JOIN_M = 0.5;
 
 let previewBusy = false;
 let previewAgain = false;
@@ -259,7 +291,9 @@ function schedulePreview(radiusM: number) {
   }
   const p = state.pointer;
   const slot = p?.snap.slot?.valid ? p.snap.slot.slot : null;
-  const edit = p ? plannedEdit(p.snap.at, slot, state.snap.ends && !state.snapOff ? radiusM : 0) : null;
+  const edit = p
+    ? plannedEdit(p.snap.at, slot, joinSnapM(p.snap, state.snap.ends && !state.snapOff ? radiusM : 0), p.snap.join?.beside ?? null)
+    : null;
   if (!edit) {
     if (state.preview) set({ preview: null });
     return;
@@ -305,7 +339,8 @@ export function mapClick(raw: V2, road: number | null, snapM: number) {
   const snap = snapFor(raw, snapM);
   const at = snap.at;
   const slot = snap.slot?.valid ? snap.slot.slot : null;
-  const joinM = state.snap.ends && !state.snapOff ? snapM : 0;
+  const beside = snap.join?.beside ?? null;
+  const joinM = joinSnapM(snap, state.snap.ends && !state.snapOff ? snapM : 0);
   if (tool === "roundabout") {
     void applyEdit({ type: "addRoundabout", centre: at, radiusM: state.ringRadiusM, props });
     return;
@@ -313,11 +348,11 @@ export function mapClick(raw: V2, road: number | null, snapM: number) {
   const draft = [...state.draft, at];
   if (draft.length < TOOL_CLICKS[tool]) {
     // The first click may pick lanes of a road end to start from.
-    set({ draft, ...(draft.length === 1 ? { draftSlot: slot } : {}) });
+    set({ draft, ...(draft.length === 1 ? { draftSlot: slot, draftAlign: beside } : {}) });
     return;
   }
-  const edit = plannedEdit(at, slot, joinM);
-  set({ draft: [], draftSlot: null, preview: null });
+  const edit = plannedEdit(at, slot, joinM, beside);
+  set({ draft: [], draftSlot: null, draftAlign: null, preview: null });
   if (edit) void applyEdit(edit);
 }
 
@@ -348,6 +383,8 @@ if (import.meta.env.DEV) {
     pointerMove,
     mapClick,
     setSnap,
+    cycleAlignment,
+    setNewRoadProps,
   };
 }
 if (state.active) void rebuild(state.model);

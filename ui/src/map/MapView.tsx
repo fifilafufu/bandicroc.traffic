@@ -13,7 +13,7 @@ import { edgeMesh, filterFills, splitIslands, vertexEdges, vertexStyle } from ".
 import { selectEdge, useNetwork } from "../network/store";
 import { SANDBOX_ORIGIN, toLocal, toLonLat, type Port, type V2 } from "../sandbox/model";
 import { CursorLabel } from "../sandbox/CursorLabel";
-import { mapClick, pointerLeave, pointerMove, useSandbox } from "../sandbox/store";
+import { cancelDraft, mapClick, pointerLeave, pointerMove, useSandbox } from "../sandbox/store";
 import { useProfile } from "../profile";
 import { useResolvedTheme } from "../theme";
 import { resolveColors } from "../theme/colorSettings";
@@ -61,6 +61,19 @@ const LANE_HIGHLIGHT_M = 10;
 
 const withAlpha = (c: Rgba, a: number): Rgba => [c[0], c[1], c[2], a];
 const mix = (a: Rgba, b: Rgba, f: number): Rgba => [0, 1, 2, 3].map((i) => Math.round(a[i]! * (1 - f) + b[i]! * f)) as Rgba;
+
+/** How far (metres) the outline of a new road's end reaches out of the road end it joins. */
+const FOOTPRINT_M = 12;
+
+/** The new road's end beside or on a road end: a quad from `centre - half` to `centre + half`
+ *  across it, reaching FOOTPRINT_M out of it (lon/lat ring). */
+function footprintQuad(port: Port, centre: number, half: number): [number, number][] {
+  const at = (across: number, out: number): V2 => ({
+    x: port.origin.x + port.side.x * across + port.dir.x * out,
+    y: port.origin.y + port.side.y * across + port.dir.y * out,
+  });
+  return [at(centre + half, 0), at(centre - half, 0), at(centre - half, FOOTPRINT_M), at(centre + half, FOOTPRINT_M)].map(toLonLat);
+}
 
 /** One lane of a road end as a quad reaching back into the road (lon/lat ring). */
 function laneQuad(port: Port, lane: number): [number, number][] {
@@ -428,6 +441,39 @@ export function MapView() {
         }),
       );
     }
+    const join = snap?.join;
+    if (join && !snap?.slot) {
+      // Joining the whole road end (centred, or a wider road beside it): its lanes, faintly…
+      const lanes = join.port.lanes.map((_, i) => laneQuad(join.port, i));
+      out.push(
+        new PolygonLayer<[number, number][]>({
+          id: "draft-lanes",
+          data: lanes,
+          getPolygon: (l) => l,
+          getFillColor: withAlpha(join.valid ? accent : problemColor, 40),
+          getLineColor: withAlpha(join.valid ? accent : problemColor, 160),
+          getLineWidth: 1,
+          lineWidthUnits: "pixels",
+          stroked: true,
+        }),
+      );
+    }
+    if (join && draft.length === 0) {
+      // …and, before the first click, where the new road's end will sit at its full width.
+      const bad = !join.valid || preview?.problem != null;
+      out.push(
+        new PolygonLayer<[number, number][]>({
+          id: "draft-footprint",
+          data: [footprintQuad(join.port, join.footprint.centre, join.footprint.half)],
+          getPolygon: (l) => l,
+          getFillColor: withAlpha(bad ? problemColor : accent, 70),
+          getLineColor: withAlpha(bad ? problemColor : accent, 255),
+          getLineWidth: 2,
+          lineWidthUnits: "pixels",
+          stroked: true,
+        }),
+      );
+    }
     if (snap?.slot) {
       // The lanes of the road end under the pointer: the ones the new road would take stand out,
       // lanes another road already uses are shaded.
@@ -473,11 +519,17 @@ export function MapView() {
       }),
     );
     if (snap?.kind) {
-      // The snapped point: a ring around it.
+      // The snapped point: a ring around it (at a road end: the middle of the new road's end).
+      const ringAt = join
+        ? {
+            x: join.port.origin.x + join.port.side.x * join.footprint.centre,
+            y: join.port.origin.y + join.port.side.y * join.footprint.centre,
+          }
+        : snap.at;
       out.push(
         new ScatterplotLayer<V2>({
           id: "draft-snap",
-          data: [snap.at],
+          data: [ringAt],
           getPosition: (p) => toLonLat(p),
           getLineColor: mark,
           getFillColor: withAlpha(mark, 60),
@@ -528,7 +580,17 @@ export function MapView() {
 
   return (
     <>
-      <div ref={container} className="map" onPointerLeave={pointerLeave} />
+      <div
+        ref={container}
+        className="map"
+        onPointerLeave={pointerLeave}
+        onContextMenu={(e) => {
+          // Right-click cancels the road being drawn (like Esc).
+          if (!sandbox.active) return;
+          e.preventDefault();
+          cancelDraft();
+        }}
+      />
       {sandbox.active && <CursorLabel />}
     </>
   );

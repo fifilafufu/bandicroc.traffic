@@ -1150,8 +1150,13 @@ input:focus-visible {
   color: var(--text);
   font-size: 12px;
   line-height: 1.45;
-  white-space: nowrap;
+  max-width: 300px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Near the right edge of the map the label goes to the left of the pointer. */
+.cursor-label.flip {
+  transform: translateX(calc(-100% - 32px));
 }
 
 /* Never colour alone: a problem line also gets a warning sign and bold text. */

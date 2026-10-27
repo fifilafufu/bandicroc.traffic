@@ -47,7 +47,18 @@ export interface RoadModel {
 }
 
 export type Edit =
-  | { type: "addRoad"; points: V2[]; props: RoadProps; snapM: number; startSlot?: LaneSlot; endSlot?: LaneSlot }
+  | {
+      type: "addRoad";
+      points: V2[];
+      props: RoadProps;
+      snapM: number;
+      startSlot?: LaneSlot;
+      endSlot?: LaneSlot;
+      /** The road's start (end) goes beside a narrower road's free end, which continues its lanes
+       *  along this edge (looking out of the road's end). */
+      startAlign?: "left" | "right";
+      endAlign?: "left" | "right";
+    }
   | { type: "addRoundabout"; centre: V2; radiusM: number; props: RoadProps }
   | { type: "setRoad"; id: number; props: RoadProps }
   | { type: "deleteRoad"; id: number }

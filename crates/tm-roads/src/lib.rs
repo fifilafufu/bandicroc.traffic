@@ -35,7 +35,7 @@ mod tidy;
 pub use build::{LIFT_M, MARKING_CLEARANCE_M, build, describe_junctions};
 pub use check::{GeometryReport, Issue, IssueKind};
 pub use edit::{
-    END_SNAP_M, Edit, EditOutcome, MAX_LANES, MAX_LEVEL, MAX_RING_M, MIN_LEVEL, MIN_RING_M, MIN_ROAD_M, apply,
+    Align, END_SNAP_M, Edit, EditOutcome, MAX_LANES, MAX_LEVEL, MAX_RING_M, MIN_LEVEL, MIN_RING_M, MIN_ROAD_M, apply,
 };
 pub use geom::{Projection, V2};
 pub use info::{Guide, GuideKind, Preview, SandboxInfo, info, preview, preview_bytes, problem_messages};

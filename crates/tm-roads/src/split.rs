@@ -26,6 +26,15 @@ const BRANCH_MIN_M: f64 = 60.0;
 /// separation, like a real fork) and takes at most BRANCH_SHARE of the branch.
 const BRANCH_ALONG: f64 = 0.4;
 const BRANCH_SHARE: f64 = 0.6;
+/// A branch's turn away from the trunk has a radius of at least this many of its half widths.
+const BRANCH_MIN_RADIUS_HALF_WIDTHS: f64 = 4.0;
+/// …and, where a sharp turn needs a tighter one, never below this (the inner edge never folds).
+const BRANCH_FOLD_HALF_WIDTHS: f64 = 1.6;
+/// Branches of fast roads (classes with long lane lines) turn with at least this radius.
+const BRANCH_FAST_RADIUS_M: f64 = 300.0;
+/// A branch's widening is this much longer than the stretch over which it moves its own width
+/// change away from its neighbour.
+const BRANCH_TAPER_MARGIN: f64 = 1.5;
 /// A paved gore between branches ends with a kerb nose where the branches are this far apart…
 pub const GORE_NOSE_M: f64 = 3.0;
 /// …and a median island between branches ends where they are this much farther apart than at the
@@ -84,13 +93,25 @@ pub fn attach_branches(model: &RoadModel, chains: &mut [Chain], style: &Style) -
         // Leave along the trunk, from the middle of the slot.
         let hw = (sl.left - sl.right) / 2.0;
         let class = style.class(c.pieces[if chain_start { 0 } else { c.pieces.len() - 1 }].class);
-        let len = (BRANCH_HALF_WIDTHS * hw).max(BRANCH_MIN_M);
-        c.bend_end_from(chain_start, sl.centre, port.dir, len, BRANCH_ALONG, BRANCH_SHARE);
+        // A circular turn with the class's curve radius (never so tight that the inner edge folds),
+        // else (a curved road) the gradual bend.
+        let mut radius = class.curve_radius_m.max(BRANCH_MIN_RADIUS_HALF_WIDTHS * hw);
+        if class.long_lane_line {
+            // Fast roads: an exit or entry parts gradually (a long, narrow gore).
+            radius = radius.max(BRANCH_FAST_RADIUS_M);
+        }
+        if !c.turn_end_from(chain_start, sl.centre, port.dir, 0.0, radius, BRANCH_FOLD_HALF_WIDTHS * hw) {
+            let len = (BRANCH_HALF_WIDTHS * hw).max(BRANCH_MIN_M);
+            c.bend_end_from(chain_start, sl.centre, port.dir, len, BRANCH_ALONG, BRANCH_SHARE);
+        }
         // Start with the slot's cross-section (in the chain's direction), taper to its own.
         let from = if chain_start { sl.section } else { sl.section.mirrored() };
         let own = c.piece_section(if chain_start { 0 } else { c.pieces.len() - 1 });
         let change = (from.total() - own.total()).abs().max(offset_shift(&from, &own));
-        c.taper_end(chain_start, from, (class.taper_ratio * change).max(1.0));
+        // Never widen faster than the branch moves away from its neighbour (on a turn of radius r
+        // it has moved x² / 2r sideways after x metres).
+        let apart = (2.0 * radius * change).sqrt() * BRANCH_TAPER_MARGIN;
+        c.taper_end(chain_start, from, (class.taper_ratio * change).max(apart).max(1.0).min(c.length() * 0.9));
         if chain_start {
             c.start = Some(End::Branch(node));
         } else {
@@ -165,6 +186,12 @@ pub fn split_surfaces(
         let at = |u: f64| (inner_edge(ca, a, true, u), inner_edge(cb, b, false, u));
         let g0 = gap_between(a, b);
         let touching = g0 < TOUCHING_M;
+        // Touching branches of an ordinary road part like a fork in the road: each keeps its own
+        // kerb and the kerbs meet in a point, with nothing between them. Only fast roads (the
+        // classes with long lane lines: motorway-style exits) get a paved, hatched gore.
+        if touching && !style.class(class).long_lane_line {
+            continue;
+        }
         let open = if touching { GORE_NOSE_M } else { g0 + ISLAND_OPEN_M };
         let mut us = vec![0.0];
         for k in 1..=steps {
@@ -229,12 +256,8 @@ pub fn split_surfaces(
                 triangles,
             });
             let same_way = a.leaving == b.leaving;
-            // Wide stripes on fast roads (the classes with long lane lines).
-            let ex = if style.class(class).long_lane_line {
-                style.markings.excluded_wide
-            } else {
-                style.markings.excluded_narrow
-            };
+            // The gore stays narrow up to its nose (GORE_NOSE_M): the narrow variant.
+            let ex = style.markings.excluded_narrow;
             // A branch with edge lines already draws the border on its side.
             let has_edge = |c: &Chain| style.class(c.pieces[0].class).edge_lines;
             let borders = [!has_edge(ca), !has_edge(cb)];

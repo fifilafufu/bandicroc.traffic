@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Guide, Port } from "./model";
-import { DEFAULT_SNAP, measure, slotAt, slotCentre, snapPoint, type SnapContext } from "./snapping";
+import { DEFAULT_SNAP, joinAt, measure, slotAt, slotCentre, snapPoint, type SnapContext } from "./snapping";
 
 // A four-lane one-way road ending at (100, 0), heading east; its lanes leave the road.
 const port: Port = {
@@ -42,7 +42,7 @@ describe("snapping while drawing", () => {
 
   it("snaps to the lanes of a road end first, then to road ends", () => {
     const s = snapPoint({ x: 100.5, y: 5 }, DEFAULT_SNAP, ctx());
-    expect(s.kind).toBe("laneCentre");
+    expect(s.kind).toBe("roadEnd");
     expect(s.slot?.slot.first).toBe(0);
     expect(snapPoint({ x: 1, y: 1 }, DEFAULT_SNAP, ctx()).kind).toBe("end");
     expect(snapPoint({ x: 1, y: 1 }, { ...DEFAULT_SNAP, ends: false, lanes: false }, ctx()).kind).toBe(null);
@@ -68,5 +68,26 @@ describe("snapping while drawing", () => {
   it("measures length and compass bearing", () => {
     expect(measure({ x: 0, y: 0 }, { x: 0, y: 10 })).toEqual({ lengthM: 10, bearingDeg: 0 });
     expect(measure({ x: 0, y: 0 }, { x: 10, y: 0 }).bearingDeg).toBeCloseTo(90, 9);
+  });
+
+  it("joins a road end of another width aligned left, centred or right, picked by the pointer's side", () => {
+    const free: Port = { ...port, lanes: port.lanes.map((l) => ({ ...l, usedBy: null })) };
+    // A narrower new road (2 of 4 lanes): its lanes along the left edge, centred, or the right edge.
+    expect(joinAt({ x: 100, y: 6 }, free, 2, true, null)).toMatchObject({ join: { chosen: "left" }, slot: { slot: { first: 0 } } });
+    expect(joinAt({ x: 100, y: 0 }, free, 2, true, null)).toMatchObject({ join: { chosen: "centre" }, slot: null, at: { x: 100, y: 0 } });
+    expect(joinAt({ x: 100, y: -6 }, free, 2, true, null)).toMatchObject({ join: { chosen: "right" }, slot: { slot: { first: 2 } } });
+    // A wider new road (6 lanes): it goes beside the end; seen from its own end the sides swap.
+    expect(joinAt({ x: 100, y: 6 }, free, 6, true, null).join).toMatchObject({ chosen: "left", beside: "right" });
+    // Shown before the click: the 15 m end plus two 3.5 m lanes, flush left, centred or flush right.
+    expect(joinAt({ x: 100, y: 6 }, free, 6, true, null).join?.footprint).toEqual({ centre: 7.5 - 11, half: 11 });
+    expect(joinAt({ x: 100, y: 0 }, free, 6, true, null).join?.footprint).toEqual({ centre: 0, half: 11 });
+    expect(joinAt({ x: 100, y: -6 }, free, 6, true, null).join?.footprint).toEqual({ centre: -7.5 + 11, half: 11 });
+    // Tab's choice wins over the pointer; ending a road there flips left and right for the label.
+    expect(joinAt({ x: 100, y: 6 }, free, 2, false, "right").join).toMatchObject({ chosen: "right", drawSide: "left" });
+    // With lanes taken: only the free edge, never centred.
+    const j = joinAt({ x: 100, y: 0 }, port, 2, true, null);
+    expect(j.join?.options).toEqual(["left", "right"]);
+    expect(j.slot).toMatchObject({ slot: { first: 0 }, valid: true });
+    expect(joinAt({ x: 100, y: -6 }, port, 3, true, null).slot?.valid).toBe(false);
   });
 });

@@ -1244,6 +1244,28 @@
         "road-marking",
         "median"
       ]
+    },
+    {
+      "id": "lane-drop",
+      "level": 2,
+      "term": {
+        "pl": "Dodatkowy pas i zanik pasa",
+        "en": "Added lane and lane drop"
+      },
+      "short": {
+        "pl": "Miejsce, w którym jezdnia zyskuje pas albo jeden z jej pasów się kończy.",
+        "en": "A place where a carriageway gains a lane or one of its lanes ends."
+      },
+      "long": {
+        "pl": "Przy łączeniu dróg o różnej liczbie pasów pasy wzdłuż jednej krawędzi biegną prosto, a dodatkowy pas zaczyna się albo kończy przy drugiej. Taki pas często staje się pasem wyłączania (zjazdem) albo włączania. Dodanie pasu po obu stronach naraz to poszerzenie symetryczne (zwężenie po obu stronach).",
+        "en": "When roads with different numbers of lanes meet, the lanes along one edge run straight on and the extra lane starts or ends at the other. Such a lane often becomes an exit (deceleration) or entry (acceleration) lane. Widening on both sides at once is a symmetric taper."
+      },
+      "related": [
+        "lane",
+        "lane-taper",
+        "lane-drop-line",
+        "bifurcation"
+      ]
     }
   ]
 }

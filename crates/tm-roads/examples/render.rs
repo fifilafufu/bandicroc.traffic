@@ -7,7 +7,7 @@
 
 use std::path::Path;
 use tm_roads::markings::ARROW_COLOR;
-use tm_roads::{Edit, FillKind, LaneSlot, RoadMesh, RoadModel, RoadProps, SANDBOX_ORIGIN, Style, V2};
+use tm_roads::{Align, Edit, FillKind, LaneSlot, RoadMesh, RoadModel, RoadProps, SANDBOX_ORIGIN, Style, V2};
 
 /// Pixels per metre (`SCALE`, default 4); `ONLY` renders only scenes whose name contains it, and
 /// `VIEW=x0,y0,x1,y1` replaces their frame (metres).
@@ -233,6 +233,8 @@ fn road(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, keys: &Style) -> RoadMod
             snap_m: 3.0,
             start_slot: None,
             end_slot: None,
+            start_align: None,
+            end_align: None,
         },
         keys,
     )
@@ -257,6 +259,42 @@ fn branch(
             snap_m: 0.0,
             start_slot: slot(start),
             end_slot: slot(end),
+            start_align: None,
+            end_align: None,
+        },
+        keys,
+    )
+}
+
+/// A road whose end is placed beside a narrower road's free end (`align` looking out of its end).
+fn beside(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, align: Align, keys: &Style) -> RoadModel {
+    edit(
+        m,
+        Edit::AddRoad {
+            points: pts.iter().map(|&(x, y)| V2::new(x, y)).collect(),
+            props: p,
+            snap_m: 0.0,
+            start_slot: None,
+            end_slot: None,
+            start_align: None,
+            end_align: Some(align),
+        },
+        keys,
+    )
+}
+
+/// A road attached to lanes of another road's end, with its own lanes (as the Sandbox sends it).
+fn on_lanes(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, start: LaneSlot, keys: &Style) -> RoadModel {
+    edit(
+        m,
+        Edit::AddRoad {
+            points: pts.iter().map(|&(x, y)| V2::new(x, y)).collect(),
+            props: p,
+            snap_m: 0.0,
+            start_slot: Some(start),
+            end_slot: None,
+            start_align: None,
+            end_align: None,
         },
         keys,
     )
@@ -272,6 +310,8 @@ fn loose(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, keys: &Style) -> RoadMo
             snap_m: 0.0,
             start_slot: None,
             end_slot: None,
+            start_align: None,
+            end_align: None,
         },
         keys,
     )
@@ -390,6 +430,106 @@ fn main() {
         let narrowing = road(e(), &[(0.0, 0.0), (120.0, 0.0)], props("GP", 2, 2, 0), k);
         let narrowing = road(narrowing, &[(120.0, 0.0), (220.0, 30.0)], props("L", 1, 1, 0), k);
         scenes.push(("s-divided-to-single", narrowing, V2::new(40.0, -25.0), V2::new(200.0, 35.0)));
+        // The user's fourth check (C3.1): a sharp corner drawn as two roads, a narrow road splitting
+        // into its two directions, side roads at angles other than 90° (leaving and joining).
+        for (name, class) in [("b-corner-l", "L"), ("b-corner-g", "G")] {
+            let c = road(e(), &[(0.0, -80.0), (0.0, 0.0)], props(class, 1, 1, 0), k);
+            let c = road(c, &[(0.0, 0.0), (90.0, 0.0)], props(class, 1, 1, 0), k);
+            scenes.push((name, c, V2::new(-30.0, -70.0), V2::new(70.0, 25.0)));
+        }
+        // As drawn with lane snapping: the new road picks every lane of the road end.
+        let cs = road(e(), &[(90.0, 0.0), (0.0, 0.0)], props("L", 1, 1, 0), k);
+        let t = cs.roads[0].id;
+        let cs = branch(cs, &[(0.0, 0.0), (0.0, -80.0)], "L", Some((t, true, 0, 2)), None, k);
+        scenes.push(("b-corner-lanes", cs, V2::new(-30.0, -70.0), V2::new(70.0, 25.0)));
+        // Two lanes turning off at 90°, two going on.
+        let b90 = road(e(), &[(0.0, 0.0), (100.0, 0.0)], props("G", 4, 0, 0), k);
+        let t = b90.roads[0].id;
+        let b90 = branch(b90, &[(100.0, 3.5), (220.0, 3.5)], "G", Some((t, true, 0, 2)), None, k);
+        let b90 = branch(b90, &[(100.0, -3.5), (100.0, -110.0)], "G", Some((t, true, 2, 2)), None, k);
+        scenes.push(("b-branch-90", b90, V2::new(40.0, -100.0), V2::new(200.0, 25.0)));
+        // A fast road (GP) exit: a long, narrow hatched gore.
+        let gp = road(e(), &[(0.0, 0.0), (100.0, 0.0)], props("GP", 4, 0, 0), k);
+        let t = gp.roads[0].id;
+        let gp = branch(gp, &[(100.0, 7.0), (260.0, 60.0)], "GP", Some((t, true, 0, 2)), None, k);
+        let gp = branch(gp, &[(100.0, -7.0), (260.0, -60.0)], "GP", Some((t, true, 2, 2)), None, k);
+        scenes.push(("b-fast-exit", gp, V2::new(60.0, -35.0), V2::new(230.0, 35.0)));
+        let narrow = road(e(), &[(0.0, -80.0), (0.0, 0.0)], props("L", 1, 1, 0), k);
+        let t = narrow.roads[0].id;
+        let narrow = branch(narrow, &[(-70.0, 40.0), (-25.0, 30.0), (-2.0, 0.0)], "L", None, Some((t, true, 0, 1)), k);
+        let narrow = branch(narrow, &[(2.0, 0.0), (25.0, 30.0), (70.0, 40.0)], "L", Some((t, true, 1, 1)), None, k);
+        scenes.push(("b-split-narrow", narrow, V2::new(-60.0, -40.0), V2::new(60.0, 45.0)));
+        for (dir, out) in [("leave", true), ("join", false)] {
+            let mut m = road(e(), &[(-40.0, 0.0), (460.0, 0.0)], props("G", 1, 1, 0), k);
+            for (i, deg) in [15.0_f64, 30.0, 45.0, 60.0, 75.0].into_iter().enumerate() {
+                let x = 20.0 + 90.0 * i as f64;
+                let (s, c) = deg.to_radians().sin_cos();
+                let far = (x + 70.0 * c, 70.0 * s);
+                let pts = if out { [(x, 0.0), far] } else { [far, (x, 0.0)] };
+                m = road(m, &pts, props("L", 1, 1, 0), k);
+            }
+            scenes.push((
+                if out { "b-angles-leave" } else { "b-angles-join" },
+                m,
+                V2::new(-20.0, -25.0),
+                V2::new(440.0, 75.0),
+            ));
+            let _ = dir;
+        }
+        // Joining a 2-lane road to a 3-lane road (2 lanes eastwards, 1 westwards), aligned to the
+        // left edge, centred and to the right edge (rows from the top), in both drawing orders.
+        let wide = props("G", 2, 1, 0);
+        let rows = [(Some(Align::Left), 0.0, (1, 1)), (None, -40.0, (1, 1)), (Some(Align::Right), -80.0, (2, 0))];
+        let mut wide_first = e();
+        let mut narrow_first = e();
+        for (align, y, (f, b)) in rows {
+            // The 3-lane road first, then the 2-lane road from its end.
+            wide_first = road(wide_first, &[(0.0, y), (100.0, y)], wide.clone(), k);
+            let w = wide_first.roads.last().map(|r| r.id).unwrap_or_default();
+            wide_first = match align {
+                // Looking out of the 3-lane road's end, its lanes left to right: westbound, then
+                // the two eastbound ones.
+                Some(a) => {
+                    let first = if a == Align::Left { 0 } else { 1 };
+                    // On from the middle of the picked lanes (as snapping draws it): 3 × 3.5 m
+                    // lanes and 0.5 m shoulders put it 2 m to the side.
+                    let side = if a == Align::Left { 2.0 } else { -2.0 };
+                    on_lanes(
+                        wide_first,
+                        &[(100.0, y + side), (200.0, y + side)],
+                        props("G", f, b, 0),
+                        LaneSlot { road: w, at_end: true, first, count: 2 },
+                        k,
+                    )
+                }
+                None => road(wide_first, &[(100.0, y), (200.0, y)], props("G", f, b, 0), k),
+            };
+            // The 2-lane road first, then the 3-lane road ending on it.
+            narrow_first = road(narrow_first, &[(100.0, y), (200.0, y)], props("G", f, b, 0), k);
+            narrow_first = match align {
+                Some(a) => beside(narrow_first, &[(0.0, y), (100.0, y)], wide.clone(), a, k),
+                None => road(narrow_first, &[(0.0, y), (100.0, y)], wide.clone(), k),
+            };
+        }
+        scenes.push(("w-align-wide-first", wide_first, V2::new(30.0, -95.0), V2::new(170.0, 15.0)));
+        scenes.push(("w-align-narrow-first", narrow_first.clone(), V2::new(30.0, -95.0), V2::new(170.0, 15.0)));
+        // A road attached to the open lane end left by the left-aligned join (narrow drawn first).
+        let open = narrow_first;
+        // The first 3-lane road is the top row's (aligned left): its free lane is the right one.
+        let port_road = open
+            .roads
+            .iter()
+            .find(|r| (r.props.lanes_forward, r.props.lanes_backward) == (2, 1))
+            .map(|r| r.id)
+            .unwrap_or_default();
+        let open = on_lanes(
+            open,
+            &[(100.0, -4.0), (190.0, -30.0)],
+            props("Z", 1, 0, 0),
+            LaneSlot { road: port_road, at_end: true, first: 2, count: 1 },
+            k,
+        );
+        scenes.push(("w-open-lane", open, V2::new(30.0, -35.0), V2::new(170.0, 15.0)));
         // Careless drawing, without snapping (as OSM data arrives).
         let main = || road(e(), &[(-80.0, 0.0), (80.0, 0.0)], props("G", 1, 1, 0), k);
         let near = loose(main(), &[(10.0, 60.0), (10.0, 5.5)], props("L", 1, 1, 0), k);

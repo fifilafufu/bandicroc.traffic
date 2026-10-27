@@ -43,6 +43,14 @@ pub enum Edit {
         start_slot: Option<LaneSlot>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         end_slot: Option<LaneSlot>,
+        /// The road's start (or end) meets the free end of a road with fewer lanes, which then
+        /// continues this road's lanes along one edge (looking out of this road's end): this end
+        /// is placed beside it so those lanes run straight on, and the narrower road becomes a
+        /// lane-level branch of this one (the same result as drawing the roads the other way round).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start_align: Option<Align>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        end_align: Option<Align>,
     },
     /// A roundabout ring (counter-clockwise, right-hand traffic). Roads on the same level that
     /// cross the ring are joined to it and their pieces inside the ring removed.
@@ -76,14 +84,31 @@ pub struct EditOutcome {
 }
 
 /// Applies an edit, then tidies the result (see `tidy`).
+/// Which edge of a road end another road's lanes are aligned with (looking out of the road end).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Align {
+    Left,
+    Right,
+}
+
+/// How a new road's two ends attach: to some lanes of another road's end (`slots`), or as the wider
+/// road beside a narrower road's end (`align`).
+#[derive(Debug, Clone, Copy, Default)]
+struct Ends {
+    slots: [Option<LaneSlot>; 2],
+    align: [Option<Align>; 2],
+}
+
 pub fn apply(model: &RoadModel, edit: &Edit, style: &Style) -> Result<EditOutcome, Message> {
     let class_keys = &style.class_keys;
     let mut m = model.clone();
     let mut created = Vec::new();
     match edit {
-        Edit::AddRoad { points, props, snap_m, start_slot, end_slot } => {
+        Edit::AddRoad { points, props, snap_m, start_slot, end_slot, start_align, end_align } => {
             check_props(props, class_keys)?;
-            created = add_road(&mut m, points, props, snap_m.max(0.0), [*start_slot, *end_slot], style)?;
+            let ends = Ends { slots: [*start_slot, *end_slot], align: [*start_align, *end_align] };
+            created = add_road(&mut m, points, props, snap_m.max(0.0), ends, style)?;
         }
         Edit::AddRoundabout { centre, radius_m, props } => {
             check_props(props, class_keys)?;
@@ -240,9 +265,10 @@ fn add_road(
     points: &[V2],
     props: &RoadProps,
     snap: f64,
-    slots: [Option<LaneSlot>; 2],
+    ends: Ends,
     style: &Style,
 ) -> Result<Vec<u32>, Message> {
+    let slots = ends.slots;
     let mut pts: Vec<V2> = points.to_vec();
     pts.dedup_by(|a, b| (*a - *b).len() < 0.05);
     let too_short = || Message::new("sandbox.error.tooShort").num("min", MIN_ROAD_M);
@@ -257,10 +283,11 @@ fn add_road(
     let mut props = props.clone();
     let last = pts.len() - 1;
     let mut slot_nodes = [None, None];
+    let mut slots = slots;
     if slots.iter().any(Option::is_some) {
         let ports = crate::ports::ports(m, &crate::chain::chains(m, style));
-        for (k, slot) in slots.iter().enumerate() {
-            let Some(slot) = slot else { continue };
+        for (k, slot) in slots.into_iter().enumerate() {
+            let Some(slot) = &slot else { continue };
             let port = crate::ports::port_of(&ports, slot).ok_or_else(|| Message::new("sandbox.error.noPort"))?;
             let sl = crate::ports::slice(port, slot).ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
             if port.lanes[slot.first as usize..(slot.first + slot.count) as usize].iter().any(|l| l.used_by.is_some()) {
@@ -272,8 +299,36 @@ fn add_road(
             props.lanes_backward = back;
             props.level = port.level;
             let at = if k == 0 { 0 } else { last };
+            if slot.first == 0 && usize::from(slot.count) == port.lanes.len() {
+                // Every lane of the road end: an ordinary continuation, joined at its node (a
+                // corner is then rounded like any other bend).
+                pts[at] = node_at(m, port.node);
+                slot_nodes[k] = Some(port.node);
+                slots[k] = None;
+                continue;
+            }
             pts[at] = sl.centre;
             slot_nodes[k] = Some(add_node(m, sl.centre));
+        }
+    }
+    // Ends aligned beside a narrower road's free end: a node of their own for now (placed exactly
+    // once the road exists), and the narrower road's end to attach afterwards.
+    let mut aligned: [Option<(Align, crate::ports::Port)>; 2] = [None, None];
+    if ends.align.iter().any(Option::is_some) {
+        let ports = crate::ports::ports(m, &crate::chain::chains(m, style));
+        let lanes = usize::from(props.lanes_forward + props.lanes_backward);
+        for (k, align) in ends.align.into_iter().enumerate() {
+            let Some(align) = align else { continue };
+            let at = pts[if k == 0 { 0 } else { last }];
+            let port = ports
+                .iter()
+                .filter(|p| p.lanes.len() < lanes && p.lanes.iter().all(|l| l.used_by.is_none()))
+                .filter(|p| (p.origin - at).len() <= snap.max(ALIGN_REACH_M))
+                .min_by(|a, b| (a.origin - at).len().total_cmp(&(b.origin - at).len()))
+                .ok_or_else(|| Message::new("sandbox.error.alignNoEnd"))?;
+            props.level = port.level;
+            slot_nodes[k] = Some(add_node(m, port.origin));
+            aligned[k] = Some((align, port.clone()));
         }
     }
     let props = &props;
@@ -366,7 +421,68 @@ fn add_road(
         end_slot: slots[1],
     });
     created.push(id);
+    for (k, a) in aligned.into_iter().enumerate() {
+        let Some((align, narrow)) = a else { continue };
+        let road = if k == 0 { created[0] } else { id };
+        align_beside(m, road, k == 1, align, &narrow, style)?;
+    }
     Ok(created)
+}
+
+/// Places the end of `road` (its `to` end if `at_end`) beside the narrower free road end
+/// `narrow`, so the lanes along `align` continue it exactly, and attaches the narrower road to
+/// those lanes.
+fn align_beside(
+    m: &mut RoadModel,
+    road: u32,
+    at_end: bool,
+    align: Align,
+    narrow: &crate::ports::Port,
+    style: &Style,
+) -> Result<(), Message> {
+    let count = narrow.lanes.len() as u8;
+    let node = m.road(road).map(|r| if at_end { r.to } else { r.from }).ok_or_else(|| unknown(road))?;
+    let lanes = m.road(road).map_or(0, |r| r.props.lanes_forward + r.props.lanes_backward);
+    let first = match align {
+        Align::Left => 0,
+        Align::Right => lanes - count,
+    };
+    let slot = LaneSlot { road, at_end, first, count };
+    let target = narrow.origin;
+    // A straight road whose other end is free moves sideways as a whole (it stays parallel to
+    // what was drawn); otherwise only this end moves.
+    let other = m.road(road).and_then(|r| {
+        let straight = r.path.len() == 1 && r.path[0].arc.is_none();
+        let other = if at_end { r.from } else { r.to };
+        (straight && m.degree(other) == 1).then_some(other)
+    });
+    let mut sl = None;
+    // The slot's middle depends on where the end is (its direction moves a little): a few rounds.
+    for _ in 0..3 {
+        let ports = crate::ports::ports(m, &crate::chain::chains(m, style));
+        let port = crate::ports::port_of(&ports, &slot).ok_or_else(|| Message::new("sandbox.error.alignNoEnd"))?;
+        let s = crate::ports::slice(port, &slot).ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
+        let shift = target - s.centre;
+        move_node(m, node, node_at(m, node) + shift);
+        if let Some(o) = other {
+            move_node(m, o, node_at(m, o) + shift);
+        }
+        sl = Some(s);
+    }
+    let sl = sl.ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
+    // The narrower road's lanes must run the same way as the lanes it continues.
+    let narrow_road = m.road(narrow.road).ok_or_else(|| unknown(narrow.road))?;
+    let want = if narrow.at_end { (sl.inbound, sl.outbound) } else { (sl.outbound, sl.inbound) };
+    if (narrow_road.props.lanes_forward, narrow_road.props.lanes_backward) != want {
+        return Err(Message::new("sandbox.error.laneDirections"));
+    }
+    let r = m.roads.iter_mut().find(|r| r.id == narrow.road).ok_or_else(|| unknown(narrow.road))?;
+    if narrow.at_end {
+        r.end_slot = Some(slot);
+    } else {
+        r.start_slot = Some(slot);
+    }
+    Ok(())
 }
 
 fn add_roundabout(m: &mut RoadModel, centre: V2, radius: f64, props: &RoadProps) -> Vec<u32> {
@@ -469,6 +585,9 @@ fn add_roundabout(m: &mut RoadModel, centre: V2, radius: f64, props: &RoadProps)
 }
 
 /// Moves a node, keeping the roads that end there attached.
+/// How far (metres) from a narrower road's free end a road end aligned beside it may be drawn.
+const ALIGN_REACH_M: f64 = 1.0;
+
 fn move_node(m: &mut RoadModel, id: u32, at: V2) {
     if let Some(n) = m.nodes.iter_mut().find(|n| n.id == id) {
         n.at = at;
@@ -505,7 +624,15 @@ mod tests {
         let points = pts.iter().map(|&(x, y)| V2::new(x, y)).collect();
         apply(
             m,
-            &Edit::AddRoad { points, props: props(level), snap_m: 3.0, start_slot: None, end_slot: None },
+            &Edit::AddRoad {
+                points,
+                props: props(level),
+                snap_m: 3.0,
+                start_slot: None,
+                end_slot: None,
+                start_align: None,
+                end_align: None,
+            },
             &crate::tests::style(),
         )
         .unwrap()
@@ -570,6 +697,8 @@ mod tests {
                 snap_m: 0.0,
                 start_slot: None,
                 end_slot: None,
+                start_align: None,
+                end_align: None,
             },
             &style,
         );
@@ -583,6 +712,8 @@ mod tests {
                 snap_m: 0.0,
                 start_slot: None,
                 end_slot: None,
+                start_align: None,
+                end_align: None,
             },
             &style,
         );

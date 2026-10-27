@@ -333,11 +333,11 @@
     },
     "hint": {
       "select": "Kliknij drogę, żeby ją zobaczyć i zmienić.",
-      "road": "Kliknij początek, potem koniec. Koniec na drodze łączy się z nią (skrzyżowanie typu T); przecięcie drogi na tym samym poziomie tworzy skrzyżowanie czterowlotowe. Na wolnym końcu drogi wskaż jej pasy, z których ma wychodzić nowa droga: pozostałe pasy zostają wolne dla kolejnej drogi, a droga czysto się rozwidla.",
+      "road": "Kliknij początek, potem koniec. Koniec na drodze łączy się z nią (skrzyżowanie typu T); przecięcie drogi na tym samym poziomie tworzy skrzyżowanie czterowlotowe. Na wolnym końcu drogi o innej liczbie pasów wskaż jej lewą krawędź, środek albo prawą krawędź (albo naciśnij Tab), żeby wyrównać nową drogę: przy krawędzi pasy po tej stronie biegną prosto, a dodatkowe pasy kończą się uskokiem, z którego może odejść kolejna droga.",
       "curve": "Kliknij początek, punkt załamania i koniec: droga biegnie jednym gładkim łukiem.",
       "roundabout": "Kliknij środek. Drogi na tym samym poziomie przecinające pierścień łączą się z nim.",
       "split": "Kliknij drogę, żeby podzielić ją na dwie części, potem dodaj pas jednej z nich: droga poszerza się stopniowo.",
-      "cancel": "Esc anuluje."
+      "cancel": "Esc albo prawy przycisk myszy anuluje."
     },
     "newRoad": "Nowa droga",
     "newRoundabout": "Nowe rondo",
@@ -378,7 +378,9 @@
       "splitAtEnd": "Kliknij dalej od końców drogi, żeby ją podzielić.",
       "noPort": "Ten koniec drogi się zmienił; wskaż jego pasy jeszcze raz.",
       "badSlot": "Tych pasów nie ma na tym końcu drogi; wskaż jego pasy jeszcze raz.",
-      "laneTaken": "Z tych pasów wychodzi już inna droga."
+      "laneTaken": "Z tych pasów wychodzi już inna droga.",
+      "alignNoEnd": "Do wyrównania przy krawędzi potrzebny jest tutaj wolny koniec węższej drogi.",
+      "laneDirections": "Te pasy biegną w przeciwną stronę: przy tej krawędzi drogi nie dadzą się wyrównać. Spróbuj drugiej krawędzi albo środka."
     },
     "snap": {
       "title": "Przyciąganie",
@@ -403,7 +405,8 @@
         "angle": "Krok kąta",
         "parallel": "Równolegle",
         "perpendicular": "Prostopadle",
-        "grid": "Siatka"
+        "grid": "Siatka",
+        "roadEnd": "Koniec drogi"
       }
     },
     "cursor": {
@@ -418,6 +421,12 @@
       "shape": "Kształt drogi byłby wadliwy.",
       "markings": "Oznakowanie wychodziłoby poza jezdnię.",
       "overlap": "Odgałęzienia nachodziłyby na siebie."
+    },
+    "align": {
+      "left": "Wyrównanie do lewej krawędzi",
+      "centre": "Na środku",
+      "right": "Wyrównanie do prawej krawędzi",
+      "tab": "Tab: inne wyrównanie"
     }
   }
 }

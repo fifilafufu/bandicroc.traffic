@@ -13,6 +13,7 @@ import type { SnapSettings } from "./snapping";
 import {
   applyEdit,
   cancelDraft,
+  cycleAlignment,
   getSandbox,
   redo,
   selectRoad,
@@ -154,7 +155,10 @@ export function SandboxPanel() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       const s = getSandbox();
-      if (e.key === "Escape") {
+      if (e.key === "Tab" && !e.ctrlKey && !e.altKey && cycleAlignment()) {
+        // At a road end of another width: the next alignment (left edge, centred, right edge).
+        e.preventDefault();
+      } else if (e.key === "Escape") {
         if (s.draft.length) cancelDraft();
         else selectRoad(null);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {

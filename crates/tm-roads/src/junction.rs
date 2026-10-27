@@ -33,11 +33,17 @@ const STRAIGHT_DEG: f64 = 5.0;
 /// A road whose far end is a dead end keeps at least this much of its surface.
 const DEAD_END_KEEP_M: f64 = 1.0;
 /// Neighbouring legs enter a junction at least this many degrees apart (shallower road ends are
-/// bent apart).
-pub const MIN_ENTRY_DEG: f64 = 30.0;
+/// bent apart): side roads come in close to a right angle (design practice: junction angles of
+/// about 60–120°) instead of meeting the main road in a long wedge.
+pub const MIN_ENTRY_DEG: f64 = 60.0;
 /// A bent road end is reshaped over this many times its half width (at least BEND_MIN_M).
 const BEND_HALF_WIDTHS: f64 = 4.0;
 const BEND_MIN_M: f64 = 15.0;
+/// A road end turned to a new angle first runs straight for this many times the distance at which
+/// it clears its neighbour (both half widths / sin(angle)), so the curve lies outside the junction.
+const BEND_LEAD_FACTOR: f64 = 1.5;
+/// …and turns with a radius of this many half widths (at least BEND_MIN_M).
+const BEND_RADIUS_HALF_WIDTHS: f64 = 6.0;
 /// No corner of a junction outline (other than at a road mouth) may be sharper than this.
 pub const MIN_CORNER_DEG: f64 = 15.0;
 /// See `junction_shape`: how far a junction may reach along a road, in half widths of the widest
@@ -562,8 +568,24 @@ pub fn spread_legs(chains: &mut [Chain], node_pos: &dyn Fn(u32) -> V2) {
             let c = &mut chains[l.chain];
             let hw = c.half_width_at(l.s(c, 0.0));
             let clear = (hw + widest) / gap.sin();
-            let len = (BEND_HALF_WIDTHS * hw).max(BEND_MIN_M).max(clear).min(l.u_max * 0.9);
-            c.bend_end(l.at_start, V2::new(angle[k].cos(), angle[k].sin()), len);
+            let dir = V2::new(angle[k].cos(), angle[k].sin());
+            // Leave the junction straight at the new angle, clear of the junction surface, then
+            // turn on one arc towards the road's far end (a road bent back onto its drawn line
+            // would need an S-curve).
+            let new_gap = (0..n)
+                .filter(|&j| j != k)
+                .map(|j| {
+                    let d = (angle[k] - angle[j]).rem_euclid(std::f64::consts::TAU);
+                    d.min(std::f64::consts::TAU - d)
+                })
+                .fold(std::f64::consts::PI, f64::min)
+                .max(MIN_ENTRY_DEG.to_radians() * 0.5);
+            let lead = BEND_LEAD_FACTOR * (hw + widest) / new_gap.sin();
+            let end = if l.at_start { c.pts[0] } else { c.pts[c.pts.len() - 1] };
+            if !c.turn_end_from(l.at_start, end, dir, lead, (BEND_RADIUS_HALF_WIDTHS * hw).max(BEND_MIN_M), 1.6 * hw) {
+                let len = (BEND_HALF_WIDTHS * hw).max(BEND_MIN_M).max(clear).min(l.u_max * 0.9);
+                c.bend_end(l.at_start, dir, len);
+            }
         }
     }
 }
