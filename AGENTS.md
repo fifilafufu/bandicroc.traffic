@@ -14,11 +14,12 @@ A relaxing, professional educational game for Windows (D33). You learn traffic e
 
 | File | Holds | Read when |
 |---|---|---|
+| `README.md` | Living spec (PL and EN, keep both in step), one page: what and for whom, screens and stored data, definition of done, what we don't do. Update it when a screen, stored field, MVP goal or cut changes | planning, or the project's scope changes |
 | `docs/plan.md` | Build plan (re-planned in D33): vision, phases C/L/V/B/S/G, every step's "You should see" test and "Built" notes, extras, cut rule | starting or finishing a step |
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
 | `docs/architecture.md` | Tech stack, process/thread model, crate layout, data model, model pipeline, junctions, large cities, diagnostics, education layer, testing strategy, profile file contents | adding a crate, changing the pipeline or a subsystem |
 | `docs/parameters.md` | Every model and drawing parameter with value, source and status (draft/verified/calibrated) | adding or changing any value |
-| `docs/decisions.md` | Full decision log D1–D38 with reasons | making a decision (next: D39) or questioning an old one |
+| `docs/decisions.md` | Full decision log D1–D39 with reasons | making a decision (next: D40) or questioning an old one |
 | `docs/road-graphics.md` | Design of the road mesh (`tm-roadgfx`), its drawing layer, base map smoothing, debugging, open points for 1.3b/1.3c (the new road system `tm-roads` is described in its crate docs and `docs/plan.md` C2) | working on map drawing |
 | `docs/open-items.md` | Open questions, assumptions, missing source documents | planning, or when a source/value is unclear |
 | `data/glossary/terms.json` | Glossary (PL/EN, levels 1–5), validated by `glossary.schema.json` | adding terms for a new concept |
@@ -50,7 +51,7 @@ Section numbers used in older text (§2 requirements, §3 architecture, §4.2–
 - **Audience:** everyone, professional in tone; the user picks Beginner/Student/Professional, and the main puzzles teach real professional jargon. **Fully bilingual PL/EN**, switchable without a restart.
 - **Learning layer:** clickable terms and formulas (explanation, connected terms, simple picture); book icon → glossary by topic; the road guy gives hints only when clicked, never pops up; opening either never resets the map; study quiz mixing term and maths questions.
 - **Platform:** Windows 10/11 (Tauri), smooth on **low-end school laptops** (iGPU, 4–8 GB RAM); heavy work in background threads; no crashes, autosave.
-- **Model (MVP):** four-step on a user-drawn study area: painted zones generate fixed trips per zone type, gravity distribution, fixed car share, BPR user-equilibrium assignment; particles show flows; colours **and numbers** explain congestion. Periods, mode choice, freight, junction delay, building-based demand are extras. Recalculation in seconds.
+- **Model (MVP):** four-step on a user-drawn study area: painted zones generate fixed trips per zone type, gravity distribution, fixed car share, BPR user-equilibrium assignment; particles show flows; colours **and numbers** explain congestion. Five periods of the day (night, AM peak, midday, PM peak, evening) with a time slider (D39). Mode choice, freight, junction delay, building-based demand are extras. Recalculation in seconds.
 - **Country profiles:** Poland (classes A, S, GP, G, Z, L, D per *Warunki techniczne*) and USA (FHWA classes) both in the MVP; the core is profile-agnostic.
 - **Colour accessibility (the user is partly colour-blind, teal/green):** every colour customisable with tested presets (Default, Deuteranopia, Protanopia, Tritanopia); never colour alone (width, dash pattern, numbers, letters).
 - **Looks (cosy map, built first):** warm, pretty, flat top-down; grey asphalt (one colour when zoomed in, class colours only at city scale); width from real lanes; thin kerb outline; markings white in PL mode, yellow centre + white lane/edge lines in US mode; sidewalks on residential roads; generalised geometry that keeps the real shape; roundabouts as best-fit circles or ellipses; no artefacts (blobs, seams, spikes, outlines inside junctions); bridges drawn level by level; lane editing in the MVP.
@@ -72,6 +73,7 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 - D33 re-plan: relaxing professional learning game; learning → looks → simulation; cosy map first; painted zones + study area; US mode in the MVP; many model features moved to extras.
 - D37 regulation cross-sections and markings (PL WT 2022, Dz.U. 2019 poz. 2311 annex 2), lane limits as warnings, tidying for robust junctions.
 - D36 road system first: a clean road model (`tm-roads`) checked in a Sandbox, OSM roads converted into it later (C4); edits are stateless (model + edit → model).
+- D39 time of day in the MVP: five periods with their own demand and equilibrium, a slider and a whole-day view (new step S3b).
 - D38 lane-level connections: a road can continue some lanes of a road end; clean splits/merges with P-21 gores and island noses; snapping by kind (Alt off); the drawing preview is the real result from Rust (ghost, red with the reason).
 - D31 road graphics built in Rust as triangles (strokes, tapers, junction shapes, outward vectors) and drawn by a custom deck.gl layer; +1 week in Phase 1. D32 junction shapes per node with an independent shape check (Poznań: 0 failures); one asphalt colour in the detailed view.
 

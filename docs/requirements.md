@@ -38,9 +38,9 @@ Moved from CLAUDE.md §2. Read when a step touches the feature in question. Revi
 - Users can edit road classes (in the app and in the profile).
 
 ### Simulation: four-step model
-**MVP (D33):** the real four-step model, simple and readable at small scale: painted zones generate a **fixed number of trips** per zone type and purpose (profile values) → gravity distribution → **fixed car share** per purpose → user-equilibrium car assignment with the **BPR** function, inside the user's study area; flow particles show the traffic; congestion is shown with colours **and numbers** that explain where and why it forms. Everything else in this section is the long-term target and lives in the extras (E1, E2, E4, E5, E8).
+**MVP (D33):** the real four-step model, simple and readable at small scale: painted zones generate a **fixed number of trips** per zone type and purpose (profile values) → gravity distribution → **fixed car share** per purpose → user-equilibrium car assignment with the **BPR** function, inside the user's study area, **for each of the five periods of the day** (D39: rush hours and the quiet night matter for teaching); flow particles show the traffic; congestion is shown with colours **and numbers** that explain where and why it forms. Everything else in this section is the long-term target and lives in the extras (E1, E2, E5, E8).
 
-- **Periods:** full day split into **night, AM peak, midday, PM peak, evening**. Each period has its own demand (time-of-day factors per purpose) and its own equilibrium. There is a **time-of-day slider** and a **daily total (AADT-style) view**. AM peak is built first.
+- **Periods:** full day split into **night, AM peak, midday, PM peak, evening**. Each period has its own demand (time-of-day factors per purpose) and its own equilibrium. There is a **time-of-day slider** and a **daily total (AADT-style) view**. AM peak is built first. In the MVP (D39).
 - **Trip generation** by purpose: home–work (HBW), home–shopping (HBShop), home–school (HBSch), home–other (HBO), non-home-based (NHB).
 - **Trip distribution:** gravity model.
 - **Mode choice:** car, public transport, walking, cycling.

@@ -17,7 +17,7 @@ Status: `draft` = sensible literature default, not yet checked against the sourc
 | Trip rates | per purpose and land use, ITE-style | to be filled in step 3.3 (PL: KBR Poznań/Warszawa reports; US: ITE / NHTS) | todo |
 | Fixed car share per purpose (MVP only) | per purpose, from the profile | KBR Poznań modal split; replaced by mode choice in E2 | todo |
 | Gravity deterrence a, b | per purpose | to be fitted to target mean trip lengths | todo |
-| Time-of-day factors | per purpose × 5 periods | KBR / NHTS | todo |
+| Time-of-day factors (MVP, D39) | share of daily trips per purpose × 5 periods (night, AM peak, midday, PM peak, evening), plus direction factors (share from home in each period) | PL: Polish travel surveys (Poznań KBR); US: NHTS; in the profile | todo |
 | Mode choice coefficients | time, wait, walk, cost, ASCs | literature defaults, ASCs calibrated to the Poznań modal split from the KBR | todo |
 | PL design speed ("prędkość do projektowania"), km/h, rural / street | A 140/–, S 130/–, GP 110 (100 one carriageway)/70, G 100/60, Z 80/50, L 60/40, D 40/30 (+ allowed alternatives) | Dz.U. 2022 poz. 1518 § 13, GP rural per Dz.U. 2025 poz. 1352 (in force 22.10.2025); checked against the official text, guarded by `design_speeds_match_the_regulation` | verified |
 | PL standard lanes per direction | A, S, GP 2; G, Z, L, D 1 | § 15 ust. 1 and 4 (standard cross-sections); the default for every road without a `lanes` tag; OSM lane tags override. Poznań: lanes tagged on 98–100 % of A, S, GP, G, 80 % of Z, 23 % of L, 14 % of D (printed by the real-data test) | verified |

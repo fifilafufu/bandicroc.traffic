@@ -107,6 +107,8 @@ The road shapes (old V1, V2) are part of the road system (C2) and the OSM conver
   ✅ You should see: Sioux Falls within tolerance of the published equilibrium; the Braess demo shows a new road making travel slower.
 - ⬜ **S3 Demand on painted zones.** Trip generation (fixed trips per zone type and purpose), gravity distribution, fixed car share per purpose (labelled), centroid connectors only to L/D/Z.
   ✅ You should see: trips per zone; desire lines from a selected zone; a totals panel.
+- ⬜ **S3b Time of day** (D39, moved into the MVP from extra E4 at the user's request). Five periods: night, AM peak, midday, PM peak, evening. Each period's demand is the day's trips × a time-of-day factor per purpose, with direction factors (mornings mostly home → work, afternoons the reverse); each period has its own equilibrium (warm-started from the neighbouring period). A time-of-day slider on the results, plus a whole-day (AADT-style) view. Factors in the profile (PL from Polish travel surveys, US from NHTS), listed in `docs/parameters.md`. Glossary: peak hour, time-of-day factor, AADT, peak-hour factor (PL/EN).
+  ✅ You should see: move the slider from night to the morning rush and watch the same roads go from free-flowing to congested, with the jam on the inbound direction in the morning and the outbound in the afternoon; the whole-day view shows daily totals.
 - ⬜ **S4 Results.** V/C and LOS by colour plus line width and dashes, numbers on hover and click, legend.
   ✅ You should see: the study area coloured by V/C, readable in greyscale and in both languages.
 - ⬜ **S5 "Why here?"** Select-link (which trips use this road) and hierarchy diagnostics (through traffic on local streets, rat-running, short trips on expressways) as message keys; the road guy uses them to answer "how do I fix this jam?".
@@ -115,7 +117,7 @@ The road shapes (old V1, V2) are part of the road system (C2) and the OSM conver
   ✅ You should see: the study area alive with pastel particles, congested roads visibly slower.
 - ⬜ **S7 Recalculation in seconds.** Warm start after an edit; the result updates while the map stays usable.
   ✅ You should see: paint homes and offices, connect them with one local street, watch it turn red; add a collector, recalculate in seconds, watch it recover.
-- ⬜ **S8 Low-end performance and buffer.** Measure on a weak laptop and tune; spare time for model problems.
+- ⬜ **S8 Low-end performance and buffer.** Measure on a weak laptop and tune (five periods per run: the period on screen is computed first, the others in the background); spare time for model problems (one plan week of it went to S3b, D39).
   ✅ You should see: a full run and a recalculation within the targets on a low-end laptop, times shown in the app.
 
 ## Phase G: Puzzles and release (plan weeks 26–29)
@@ -136,7 +138,7 @@ Moved out of the MVP by D33; the architecture keeps room for them. Each follows 
 - **E1 Junctions:** type inference, node delay per type, junction editing and suitability, turn lanes with arrows and a junction view.
 - **E2 Other modes:** walking, cycling, public transport (OSM routes, GTFS, user lines), mode choice replacing the fixed car share, transit assignment and crowding.
 - **E3 Road class parameter editor** in the app.
-- **E4 Time of day:** five periods, slider, daily (AADT-style) view.
+- ➡ **E4 Time of day:** moved into the MVP as S3b (D39).
 - **E5 Freight:** truck generation, PCE, truck access rules.
 - **E6 Online import:** city search and Overpass download.
 - **E7 Large cities:** zone aggregation and simplification for very large areas.
