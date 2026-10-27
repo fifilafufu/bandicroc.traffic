@@ -33,7 +33,7 @@ describe("interface colours", () => {
   for (const theme of THEMES) {
     it(`${theme}: text is readable on background and surfaces`, () => {
       const p = UI_PALETTES[theme];
-      for (const text of [p.text, p.textMuted]) {
+      for (const text of [p.text, p.textMuted, p.problem]) {
         for (const background of [p.bg, p.surface]) {
           expect(contrastRatio(text, background), `${text} on ${background}`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
         }
@@ -125,6 +125,15 @@ describe("road surfaces in the detailed view", () => {
         }
         expect(contrastRatio(kerb, asphalt), "kerb vs asphalt").toBeGreaterThanOrEqual(2);
         expect(contrastRatio(kerb, bg), "kerb vs background").toBeGreaterThanOrEqual(2.5);
+        // Markings are thin: they need a clear contrast with the asphalt, and the two colours must
+        // stay apart for every colour vision type.
+        const { markingWhite, markingYellow } = PRESETS[preset][theme].roadSurface;
+        expect(contrastRatio(markingWhite, asphalt), "white marking vs asphalt").toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(markingYellow, asphalt), "yellow marking vs asphalt").toBeGreaterThanOrEqual(2);
+        for (const vision of Object.keys(CVD_SIMULATIONS)) {
+          const lab = (hex: string) => linearToLab(simulate(hexToLinear(hex), CVD_SIMULATIONS[vision]!));
+          expect(deltaE(lab(markingWhite), lab(markingYellow)), `${vision}: white vs yellow`).toBeGreaterThanOrEqual(10);
+        }
       });
     }
   }

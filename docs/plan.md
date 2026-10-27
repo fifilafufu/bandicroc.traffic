@@ -1,47 +1,154 @@
 # Build plan
 
-Moved from CLAUDE.md §6. Full plan with each step's acceptance test ("You should see") and what was built. Update the step status and its "Built" note when a step is done.
+Re-planned on 2026-10-26 (D33), road system re-planned the same day (D36): the app is now a **relaxing, professional educational game** about traffic engineering. Each step has a **✅ You should see** line (the user's acceptance test) and gets a **Built** note when done. Update the step status and "Current status" in CLAUDE.md when a step is done.
 
-Legend: ⬜ not started · 🟨 in progress · ✅ done. Each step lists **✅ You should see** (the user's acceptance test).
+Legend: ⬜ not started · 🟨 in progress · ✅ done.
 
-### 6.0 Time budget: 4 months (≈ 17 weeks, from 2026-10-26 to ~2027-02-19)
+## Vision
 
-- **🎯 MVP = Phases 0–7**, which must be done within the 4 months. Weeks are planned estimates. Since flow particles moved into the MVP (D15), **there is no dedicated buffer week**; the cut-line rule below is the safety margin.
-- **➕ Extras = Phases E1–E10**, built after the MVP in the order listed, as time allows.
-- **Look and feel goal:** a flat, top-down *Cities: Skylines II*-like experience with pure traffic engineering maths underneath. Seeing traffic move matters, so the flow particles are part of the MVP.
-- **What the MVP is:** a bilingual (PL/EN) app with a vocabulary trainer. It imports Poznań (or another city of similar size) from a `.osm.pbf` file and runs the AM-peak car model (generation → gravity distribution → fixed mode share → user-equilibrium assignment). It shows V/C and LOS, **animates the equilibrium flows with GPU particles**, and explains congestion with select-link and hierarchy diagnostics. Users can edit roads, zoning and buildings and recalculate in seconds. It ships as a Windows installer.
-- **Mode share in the MVP:** person trips are turned into car trips with a **fixed car share per purpose from the profile**, until real mode choice arrives in E2. This is labelled in the UI.
-- **Cut-line rule:** progress is checked at the end of weeks 7, 10 and 14 (moved by one week with the road graphics, see below). If the MVP is more than one week behind, these move to the extras in this order: (1) the particle colour toggles for mode and purpose (colouring by origin zone type stays), (2) step 6.2's user-placed buildings (zoning edits stay). Phase 5 (trainer + bilingual) and step 4.4 (particles) are never cut.
+You import a city (or start from an empty map), paint zones, build and change roads, run a real four-step traffic model and see whether your changes fix the traffic, and **why**. Learning the professional jargon is the reward. The road hierarchy (road classes) is one of the main teaching goals.
 
-| Phase | Content | Weeks | Scope |
+- **Levels:** at first start the user picks Beginner, Student or Professional. The level changes how much the road guy and hints explain and how hard the study quiz is, not what is learned: everyone who beats the **main puzzles** leaves knowing professional traffic engineering terms. After the puzzles the app stays a **free sandbox**.
+- **Relaxing:** no timers, no game over. Hints only when asked.
+- **Priorities, in order:** (1) learning content, (2) looks (a cosy, pretty top-down map), (3) simulation (the real four-step model kept simple and readable). The order decides what is built and polished first and what is cut first. The **core loop is never cut**: paint zones → calculate → see the jam → fix it → see why it helped.
+
+## Time budget
+
+- 4 months: 2026-10-26 → ~2027-02-19. The user does one plan week in about 4 days, so the budget is **≈ 29 plan weeks**. The plan uses 28; week 29 is buffer. Dates below are the planned end of each phase (they assume work continues over Christmas; move them if not).
+- **Order:** the cosy map first (the user is a visual person and tests better on a pleasant map), built on **a clean road system of our own, tested in a Sandbox before any OSM city uses it** (D36), then the learning layer, then US mode, then the remaining building tools, then the simulation (8 weeks, not tight), then puzzles and release.
+- **D36 costs two plan weeks:** Phase C grows from 6 to 8 weeks (road system, Sandbox and the OSM conversion). One week comes from Phase B (its road tools moved into the Sandbox), one from the buffer week, so there is **no buffer left**; the cut rule below covers any slip.
+- **Checks** at the end of plan weeks 10, 16 and 22. If more than one plan week behind, cut in this order: (1) trees and building shadows (C6 keeps flat buildings), (2) particle detail (S6 keeps one colour by origin type), (3) puzzles 7–8 (move to the sandbox as optional challenges). The learning layer (Phase L), the study quiz and the core loop are never cut.
+
+| Phase | Content | Plan weeks | Planned end |
 |---|---|---|---|
-| 0 | Foundations + bilingual infrastructure | 1–2 | 🎯 MVP |
-| 1 | Network and map (offline import) + **road graphics** (1.3) | 3–5 | 🎯 MVP |
-| 2 | Assignment engine on known networks | 6–7 | 🎯 MVP |
-| 3 | Zones and demand, AM-peak car model on Poznań | 8–10 | 🎯 MVP |
-| 4 | Explanation + flow particles: select-link, hierarchy diagnostics, animated flows | 11–13 | 🎯 MVP |
-| 5 | Vocabulary trainer + full bilingual completeness | 14–15 | 🎯 MVP |
-| 6 | Editing: roads, zoning, user buildings | 16–17 | 🎯 MVP |
-| 7 | MVP release: installer, low-end test, polish | 18 | 🎯 MVP |
+| — | Done before the re-plan: foundations, Poland profile, OSM import, road surfaces (1.3a) | — | 2026-10-26 |
+| C | Cosy map first: palette, clean road system, Sandbox, OSM conversion, sidewalks, buildings | 1–8 | ~2026-11-27 |
+| L | Learning layer (glossary v2, book, formulas, road guy, levels, study quiz) | 9–14 | ~2026-12-21 |
+| V | US mode | 15 | ~2026-12-25 |
+| B | Building: project file, zone painting, study area (road tools moved to C3) | 16–17 | ~2027-01-02 |
+| S | Simulation: four-step model on the study area, explanation, particles | 18–25 | ~2027-02-03 |
+| G | Main puzzles, content completion, release | 26–29 | ~2027-02-19 |
 
-| E1 | Junction types and node delay | — | ➕ Extra |
-| E2 | Mode choice, walking, cycling, public transport | — | ➕ Extra |
-| E3 | Road class parameter editor in the app | — | ➕ Extra |
-| E4 | Time of day: five periods, slider, daily view | — | ➕ Extra |
-| E5 | Freight | — | ➕ Extra |
-| E6 | Online import (city search, Overpass) | — | ➕ Extra |
-| E7 | Large-city adaptation | — | ➕ Extra |
-| E8 | Guided scenarios | — | ➕ Extra |
-| E9 | GUS calibration (PL) | — | ➕ Extra |
-| E10 | USA profile + Census/LEHD | — | ➕ Extra |
-
-**Timeline effect of the road graphics (decided 2026-10-20, D31):** step 1.3 (road graphics incl. lane editing) adds about one week, so the plan on paper is 18 weeks against a 17-week budget. This is covered by time already gained: Phase 0 and steps 1.1–1.2 were finished before the planned start date (2026-10-26). The cut-line checks move to the end of weeks 7, 10 and 14. If the project is still more than one week behind at a check, the first things to simplify are the double centre lines and taper detail of 1.3b (plain solid lines and shorter tapers), before the existing cut-line items.
-
-The architecture (§3) is still designed for the full feature set. The extras plug in without rework (e.g. junction delay attaches to approach links, mode choice slots into the pipeline, periods reuse the AM machinery).
+Every step follows the working agreement: tests pass, the user confirms "You should see", docs updated, everything in PL and EN, every new concept in the glossary.
 
 ---
 
-## 🎯 MVP (Phases 0–7)
+## Phase C: Cosy map first (plan weeks 1–8)
+
+**New road approach (D36, user decision 2026-10-26):** stop polishing the OSM drawing. First a clean road system of our own, independent of OSM (C2), then a Sandbox to draw and check roads in (C3), and only after the user confirms the Sandbox looks right, OSM roads are converted into the same model (C4), so Poznań and the Sandbox use exactly the same renderer.
+
+- ✅ **C1 Grey asphalt and a cosy palette** (finishes 1.3a). Mid-grey asphalt with a soft kerb, warm off-white ground, soft water, parks and forest; dark mode tuned the same way (dark warm ground, lighter grey asphalt, light kerb). Colours stay customisable in Settings and covered by the colour-blind presets.
+  ✅ You should see: Poznań with grey roads on a warm, soft map in light and dark mode; the 1.3a checks still hold (no blobs, clean junctions, bridges over roads).
+  Built: neutral grey asphalt and kerb (light #8E9195 / #5A5D62, dark #5E6064 / #A9ACB0), neutral grey road classes at city scale (`pl.json` display colours), warm cream ground #F7F3EA / warm dark #1F1E1B (page, map and Tauri window), fresher sage greens and soft blue water in both themes; every colour still editable and covered by the palette tests (contrast and colour-vision checks pass for all presets). Checked in the browser preview at city, district and street scale in light and dark mode; colours confirmed by the user on 2026-10-26 (the road geometry issues found in the same check moved to C2).
+- ⏸ **C2-old Road geometry and markings on raw OSM** (paused on 2026-10-26 by D36; its rules and checks are reused in C4, and its code (`tm-roadgfx`) stays until C4 replaces it) (moved forward on 2026-10-26 after the user's check: "noodles with no spine"; takes the old V1 and V2). The structural style of a clean city-builder map:
+  - every lane has the same drawn width (one value in the profile), so the number of lanes can be read from the width;
+  - each road is one continuous **spine** through its junctions (the straightest continuation with the same level, similar class or the same name), so it no longer wobbles or changes width at every side street;
+  - lane-count changes widen and narrow gradually over a **taper from design values** (profile, length per metre of width change); short pieces with odd lane counts between normal ones are flattened, so there are no bulges;
+  - a clean centreline: straight lines and smooth curves, never farther than a fixed distance from the real OSM centreline;
+  - a light surface with a clear darker kerb outline; junctions with rounded kerb corners;
+  - **bridges and flyovers** on top with a strong outline and a soft drop shadow on whatever is below;
+  - **roundabouts** (`junction=roundabout`) fitted by least squares: a true circle if round, a true ellipse if oval, never forced into a circle; rings that fit neither stay a smoothed outline;
+  - **markings** from the profile: thin dashed lines between lanes, solid centre lines between directions (double on wide roads), edge lines on main roads; white in Polish mode; the profile can make centre lines yellow with white lane and edge lines (US mode, V1); markings follow tapers and stop at junctions; hidden at city scale.
+  ✅ You should see: Tadeusza Kościuszki (way 291653792) as a steady road without a bulge; bridges and flyovers clearly above the roads below; clean junctions and roundabout rings; smooth curves that still follow the real street; white markings at street zoom; zooming stays smooth.
+  Built (first round, 2026-10-26): strokes continue through junctions (`stroke.rs` pairing; Poznań 31 956 → 14 196 strokes), junction legs anywhere along a stroke (a road passing through gives two legs), short links and faces from pieces between junction nodes; one drawn lane width 3.5 m (`drawing.laneWidthM`); width profile per stroke (`width.rs`): left/right halves, tapers from `display.taperRatio` (MUTCD formula at the class design speed), short odd pieces flattened; centreline Douglas–Peucker 1.0 m + corner rounding bounded to 1.5 m from the OSM line (Poznań max 1.47 m); roundabouts fitted (`ring.rs`, Poznań 175 circles, 8 ellipses, 8 left as drawn), approach roads bend onto the ring, ring legs cut back along the curve (with a fallback to the usual legs); markings (`markings.rs`) from the profile (`drawing.markings`, per class `laneMarkings`, `centreLine`, `edgeLines`), stopping at junction shapes; format "BCR4" with a markings section per level; UI: `MarkingLayer` (white/yellow per vertex, ≥ 1 px, from zoom 15.5), bridge levels with a stronger outline and a three-pass soft drop shadow (depth-tested so overlaps never darken twice); marking colours in Settings and the palette tests; profile schema and Rust model extended (taper ratio, centre/edge lines, drawing block) with validation; glossary: carriageway, road markings, lane line, centre line, edge line, roundabout, flyover (PL/EN). Poznań: 18 465 junctions, 0 in minimal form, 0 failing; mesh 41 MB built in ~0.38 s. Fixed on the way: a spike where two tapers met (duplicate sample points). Developer tool: `--example near` (edges and drawn pieces around a point). Before/after screenshots in `target/screenshots/`.
+  Second round (user's reference image, 2026-10-26): no kerb across the start of a bridge (roads flow onto bridges), junctions where a bridge lands on the lower level (no dark patch), per-vertex "lift" (format BCR5) so a bridge's near-black outline and soft shadow grow over its first 25 m, larger five-pass shadow, kerb outline ≥ 2 px. Kaponiera's split bridge pieces now flow on without seams. Screenshots in `target/screenshots/round2/`.
+  Third round (user's check, 2026-10-26; D35): building passages and short covered tunnels on street level, short gaps between tunnel or bridge pieces joined, junctions on the level nearest the ground; lane consistency rule (≤ 100 m between equal neighbours, turn lanes before junctions kept and tapered outside them); every road bends onto one common point per junction (no near-misses), tiny overshooting stubs dropped; no markings inside large multi-node junctions; lane lines on every class; bridge lift only where the road itself goes down; softer shadow with adaptive passes and no corner spikes. Automated geometry checks (`build_checked`: junctions connected, joints shared, widths = lanes, no lane spikes) in the unit tests and on Poznań (3.8 million points, 0 problems; 0 failing junction shapes, 11 in minimal form). Screenshots in `target/screenshots/round3/`. The user's check after the third round still showed messy junctions and lanes that do not line up, plus a regression (roads could no longer be clicked: fixed, the bridge-shadow code replaced deck.gl's picking parameters); the drawing was paused and replaced by C2–C4 below.
+- 🟨 **C2 Clean road system** (D36, crate `tm-roads`, independent of OSM). A road is a smooth **centreline** (straight lines and circular curves), **lanes per direction**, one fixed **lane width** (profile), a **road class** and a **level** (ground, bridge, tunnel). Everything visible is generated from that: road surface, kerb outline, lane markings (white in Polish mode; yellow centre lines in US mode from the profile), **junctions generated automatically** wherever roads meet (rounded kerb corners from the class's kerb radius, no gaps, overlaps or bulges), **roundabouts** as true circles with their approaches, **bridges** on top with a black outline and a soft shadow (tunnels faded below), and smooth **tapers** where the lane count changes (design values from the profile). Automated geometry checks (junctions connected, edges shared, widths = lanes × lane width, no spikes or self-overlaps) run on every built network in the tests. The map layers (road, kerb, shadow, markings) are reused; only the geometry behind them is new.
+  ✅ You should see: `cargo test -p tm-roads` builds straight roads, curves, T-junctions, crossroads, roundabouts, lane changes and bridges and passes every geometry check.
+  Built (2026-10-26): crate `tm-roads` (no OSM dependency). Model: nodes and roads, a road's path is straight lines and circular arcs (`path_through`: the largest curve that fits at every clicked bend). Chains join roads through nodes with two road ends (one continuous surface, corners between joined roads rounded with the class curve radius, at most 45 % of either line); widths = lanes × 3.5 m, symmetric about the drawn line; tapers on the wider road (`taperRatio` × width change, smoothstep, at most 90 % of the road). Junctions wherever three or more road ends meet: legs sorted around the node, kerb corners as the circle touching both edges (found on the edges moved out by the radius, so curved roads and rings work too; the smaller class kerb radius, halved until it fits), edges that already meet at the node (straight through, inside of a ring) joined directly, the outside of a wide angle as a curve around the node; every road surface starts exactly on its junction's outline. Bridges rise over 25 m from where they leave a lower road (points every 2.5 m along the rise). Markings from the profile (centre, double where both directions have ≥ 2 lanes, edge lines, dashed lane lines only where the width is steady), none on stretches < 4 m. Geometry checks on every build (`GeometryReport`): junction outlines simple, counter-clockwise, containing their node and fully triangulated; road ends exactly on the junction outline; no folded edges; steady width = lanes × lane width; markings on the surface; every road's middle covered; outward vectors limited. 23 unit tests (straight, curve, T, crossroads, skewed, Y and sharp side road, roundabout with and without approaches, lane change, bridge over a road and landing on streets, one-way, dead ends, byte format), all with 0 geometry problems. Developer tool: `cargo run -p tm-roads --release --example render` draws the cases to `target/screenshots/sandbox/*.png` the way the map layers do.
+- 🟨 **C3 Sandbox mode** (the old B2 road tools, moved forward). Start from an empty map; tools to draw roads (straight and curved), junctions (a road ending on or crossing another joins it), roundabouts and bridges; set lanes per direction, class and level; split, delete, undo/redo; click any road to select it. This is where the road system is checked by eye. Later the Sandbox is also the free-play mode after the main puzzles, starting from an empty map or an imported city.
+  ✅ You should see: on an empty map, draw a straight road, a curve, a T-junction, a crossroads, a roundabout, a lane change and a bridge over a road; every one looks clean, can be clicked and changed, and undo/redo works.
+  Built (2026-10-26): top-bar switch City / Sandbox (remembered); the Sandbox model is kept in the UI with up to 100 undo steps and remembered between sessions (until B1's project file); every edit goes to Rust (`sandbox_edit`, `sandbox_mesh` Tauri commands; in the browser preview a dev-only Vite bridge runs the same Rust code, `scripts/vite-core-bridge.ts`). Tools: Select, Road (2 clicks), Curve (3 clicks), Roundabout (1 click, ring radius 8–60 m; roads crossing the ring join it and their middle is removed), Split; new-road class, lanes per direction and level (tunnel, ground, bridge); a click within 12 px of a node or road joins it; roads crossing on the same level make a junction, a bridge or tunnel passes. Selected road panel: class, lanes, level, split, delete; keys Esc, Ctrl+Z, Ctrl+Y, Delete. The same map layers as the city (kerb, bridge outline and shadow, markings); drawing preview in the accent colour. Fixed on the way: clicking roads (city and Sandbox) failed because the bridge-shadow code replaced deck.gl's picking parameters. PL/EN texts; glossary: T-junction, crossroads, one-way road.
+  Second round (user's Sandbox check, 2026-10-27; D37): per-class cross-sections from the design regulation (lane widths, hard shoulders and paved strips, medians on dual carriageways); markings exactly per the marking regulation (P-1a/P-1b/P-1c/P-1d/P-1e/P-4/P-7a/P-7b/P-13, sizes from the annex drawings), lines through junctions along the priority road and give-way triangles on minor roads; faint flow arrows; lane-limit warning per class with a suggested class (never blocking); thicker kerb outline, sharper bridge shadow; robust junctions (tidying after every edit: dead ends join nearby roads, stubs and roads drawn on top of others removed, close or overlapping junctions merged within a distance limit; road ends bent apart to ≥ 30°; junction outlines checked with fallbacks; junction reach capped for shallow forks); selected road keeps its markings. Tests: 33 in `tm-roads` incl. careless placements and 80 random layouts (no visible defects), 129 UI tests. Images in `target/screenshots/sandbox/` (`c-*`, `x-*`, `app-*`). Waiting for the user's check in the app window.
+  Third round (user's Sandbox check, 2026-10-27; D38): lane-level connections (point at the lanes of a free road end, highlighted on hover, taken lanes shaded and refused); clean bifurcations and merges (each branch continues its own lanes, P-21 excluded area with chevrons, then a rounded kerb nose; on divided roads the median runs on as an island with a rounded nose; free lanes get a kerb); medians in tapers end with a nose and a P-21 area; snapping toolbar (ends, lanes, 15°, parallel/perpendicular, grid; Alt held turns it off) with a ring, guide line and label; the drawing preview is a semi-transparent ghost of the real result (lanes, markings, junction or gore) with length and bearing at the pointer, red with the reason when not possible. New checks: SplitGap, BranchOverlap. PL/EN texts; glossary: snapping, bifurcation, merge, gore. Tests: 41 in `tm-roads` (splits 2/2 and 3/1, divided split, merge, free lanes, slot dropped, info, preview), 135 UI tests. Images: `s-*` (renders) and `app-ghost-*`, `app-snap-*`, `app-lane-*` in `target/screenshots/sandbox/`. Waiting for the user's check in the app window.
+- ⬜ **C4 OSM roads into the clean road model** (only after the user confirms C3). The importer converts OSM roads into the same model with the cleanup rules: default lanes per class, no isolated lane-count spikes, segments joined into continuous roads, roundabouts fitted as circles or ellipses, real bridges and tunnels only. Poznań is then drawn by exactly the same generator as the Sandbox; `tm-roadgfx` is removed.
+  ✅ You should see: Poznań drawn as cleanly as the Sandbox (Kościuszki, Rataje, Kaponiera, Czechosłowacka), roads still clickable, and the geometry checks passing on the whole city.
+- ⬜ **C5 Sidewalks on residential roads** (generated by the road system, so the Sandbox gets them too). From OSM `sidewalk` / `sidewalk:*` tags, with a per-class default (L and D in built-up areas) when untagged; pale paving outside the kerb, width from the profile; never on A/S or ramps.
+  ✅ You should see: residential streets lined with sidewalks; none on expressways and motorways.
+- ⬜ **C6 Buildings, land use and trees.** Pastel buildings by use with soft shadows, land-use areas, simple tree dots in parks and forests; zone colours in Settings and the presets.
+  ✅ You should see: a map you want to stay on; dark mode works too; zooming stays smooth on a weak laptop.
+
+## Phase L: Learning layer (plan weeks 9–14), never cut
+
+- ⬜ **L1 Glossary v2.** Each term gets a topic (Road hierarchy, Road safety, Capacity & delay, Junctions, Demand, Network design, Map & data), a formula whose symbols link to terms, connected terms and a picture. The 35 existing terms are migrated; schema and tests updated.
+  ✅ You should see: `npm test` fails if a term misses its PL or EN text, its topic or a valid link.
+- ⬜ **L2 Book icon → glossary browser.** A side panel grouped by topic, with search and level filter, beside the map (not over it). Opening the glossary or the road guy never resets the map or loses work (automated test + manual check).
+  ✅ You should see: zoom in and select a road, open the book, browse, close it: the map and selection are unchanged.
+- ⬜ **L3 Clickable formulas and simple pictures.** Formulas drawn properly (offline); every symbol opens its term. About six reusable picture types (road cross-section, BPR curve, hierarchy pyramid, LOS strip, junction sketch, trip arrows), filled from term data instead of one drawing per term.
+  ✅ You should see: click "t₀" in the BPR formula → "free-flow travel time" opens; the BPR entry shows its curve.
+- ⬜ **L4 Level choice and the road guy.** First start asks for the level (changeable in Settings). The road guy is a small character in a corner who **only reacts when clicked** and never pops up on his own; his hints are message keys (PL/EN) with clickable terms, chosen from what the user is looking at (selected road, current view, later the worst jam and the active puzzle) and the level.
+  ✅ You should see: select a road, click him, get an explanation of its class that fits your level; he never appears by himself.
+- ⬜ **L5 Study mode: a quiz of short questions.** Term questions generated from the glossary and the **active profile** (e.g. "Which road class has a speed limit of X km/h?", "What does GP stand for?"), so they are always right for PL or US mode. Maths questions with random values using the formulas: V/C = Q/C, BPR travel time, LOS letter from V/C, travel time from length and speed, pcu conversion; answers accepted within a tolerance; after answering, the worked solution with clickable symbols. Wrong answers come back sooner (spaced repetition); progress saved per Windows user.
+  ✅ You should see: a mixed round of term and maths questions in PL or EN; restart the app and your progress is kept.
+- ⬜ **L6 Road hierarchy view and map quizzes.** A map mode showing only road classes with a card per class; questions on the real map ("click a collector road", "which road has the wrong class?").
+  ✅ You should see: Poznań's hierarchy at a glance; answer a map quiz in both languages.
+
+## Phase V: US mode (plan week 15)
+
+The road shapes (old V1, V2) are part of the road system (C2) and the OSM conversion (C4).
+
+- ⬜ **V1 US profile and PL/US switch.** FHWA classes (Interstate, Other Freeway & Expressway, Principal Arterial, Minor Arterial, Major/Minor Collector, Local), OSM rules, speeds, capacities and US markings: **yellow centre lines between opposite directions, white lane and edge lines**. Glossary terms for the US classes.
+  ✅ You should see: switch to US mode, the same city is reclassified and drawn with yellow centre lines; the quiz asks about US classes.
+
+## Phase B: Building (plan weeks 16–17)
+
+- ⬜ **B1 Project file, autosave, undo/redo.**
+  ✅ You should see: kill the app during work, reopen, the project is restored; undo/redo works.
+- ➡ **B2 Road tools:** moved to C3 (Sandbox). What stays here: the same tools on an imported city once C4 is done, with capacity shown at once.
+  ✅ You should see: widen Aleja Niepodległości from 2 to 3 lanes per direction in Poznań, undo it.
+- ⬜ **B3 Zone painting and the study area.** A brush for residential, commercial, industrial and office zones; each painted cell generates a **fixed number of trips** per zone type (profile values). The user draws the **study area** the model runs on.
+  ✅ You should see: paint a housing area and see "N trips/h" on it; draw a study area around it.
+
+## Phase S: Simulation (plan weeks 18–25)
+
+- ⬜ **S1 Graph, shortest paths and BPR.** CSR graph of the study area, parallel Dijkstra, BPR link travel times; tests on hand-made networks.
+  ✅ You should see: `cargo test` passes, including shortest-path and BPR tests.
+- ⬜ **S2 User equilibrium (bi-conjugate Frank–Wolfe).** Validated on the two-route case, Braess and Sioux Falls; a Braess demo in the app.
+  ✅ You should see: Sioux Falls within tolerance of the published equilibrium; the Braess demo shows a new road making travel slower.
+- ⬜ **S3 Demand on painted zones.** Trip generation (fixed trips per zone type and purpose), gravity distribution, fixed car share per purpose (labelled), centroid connectors only to L/D/Z.
+  ✅ You should see: trips per zone; desire lines from a selected zone; a totals panel.
+- ⬜ **S4 Results.** V/C and LOS by colour plus line width and dashes, numbers on hover and click, legend.
+  ✅ You should see: the study area coloured by V/C, readable in greyscale and in both languages.
+- ⬜ **S5 "Why here?"** Select-link (which trips use this road) and hierarchy diagnostics (through traffic on local streets, rat-running, short trips on expressways) as message keys; the road guy uses them to answer "how do I fix this jam?".
+  ✅ You should see: click a congested local street → "through traffic / rat-running" with an explanation; the road guy suggests a fix.
+- ⬜ **S6 Flow particles.** GPU layer: density ∝ volume, speed = congested BPR speed, colour by origin zone type; labelled as a visualisation of equilibrium flows, not vehicles; quality setting, 60 fps cap, paused when minimised.
+  ✅ You should see: the study area alive with pastel particles, congested roads visibly slower.
+- ⬜ **S7 Recalculation in seconds.** Warm start after an edit; the result updates while the map stays usable.
+  ✅ You should see: paint homes and offices, connect them with one local street, watch it turn red; add a collector, recalculate in seconds, watch it recover.
+- ⬜ **S8 Low-end performance and buffer.** Measure on a weak laptop and tune; spare time for model problems.
+  ✅ You should see: a full run and a recalculation within the targets on a low-end laptop, times shown in the app.
+
+## Phase G: Puzzles and release (plan weeks 26–29)
+
+- ⬜ **G1 Main puzzles.** About eight puzzles; each teaches one topic, the road guy explains on request, and each ends with a short quiz on its terms: (1) first traffic jam, (2) rat-running and the road hierarchy, (3) lanes and capacity, (4) travel time and the BPR function, (5) route choice and equilibrium, (6) Braess's paradox, (7) zoning and trip generation, (8) ring roads and grade separation. After the puzzles the sandbox stays open.
+  ✅ You should see: play puzzle 1 from start to quiz in PL and EN; progress kept after a restart.
+- ⬜ **G2 Content completion and bilingual audit.** About 80 terms with pictures (Road safety covered in the glossary and the quiz only; no safety model), every screen checked in PL and EN.
+  ✅ You should see: a click-through of every screen in both languages with no text in the wrong language and no cut-off text.
+- ⬜ **G3 Installer and low-end test.** NSIS installer with the WebView2 offline installer, PL/EN; short user guide.
+  ✅ You should see: install on a clean Windows 10 machine without internet; the whole flow (import → paint → run → explain → fix → quiz) runs smoothly on a low-end laptop.
+
+---
+
+## ➕ Extras (after the MVP, as time allows)
+
+Moved out of the MVP by D33; the architecture keeps room for them. Each follows the same rules (tested, bilingual, glossary terms).
+
+- **E1 Junctions:** type inference, node delay per type, junction editing and suitability, turn lanes with arrows and a junction view.
+- **E2 Other modes:** walking, cycling, public transport (OSM routes, GTFS, user lines), mode choice replacing the fixed car share, transit assignment and crowding.
+- **E3 Road class parameter editor** in the app.
+- **E4 Time of day:** five periods, slider, daily (AADT-style) view.
+- **E5 Freight:** truck generation, PCE, truck access rules.
+- **E6 Online import:** city search and Overpass download.
+- **E7 Large cities:** zone aggregation and simplification for very large areas.
+- **E8 Demand from data:** population and jobs from buildings, automatic zones from land use, external zones at boundary crossings, GUS (PL) and Census/LEHD (US) calibration.
+- **E9 Particle colours by mode and purpose.**
+- **Later:** turn-level junction delays, origin-based assignment, microsimulation via the `TrafficEngine` trait, more country profiles.
+
+---
+
+## Done before the re-plan (2026-10-26)
+
+Kept as built. Week numbers here are from the old plan. Old steps 1.3b (markings and roundabouts) and 1.3c (lane editing) became C2, V1 and B2; 1.4 became C4, 1.5 became B1; 1.6 (network checks) is folded into S1 (connectivity of the study area).
 
 ### Phase 0: Foundations + bilingual infrastructure (weeks 1–2)
 - ✅ **0.1 Scaffold.** Tauri 2 + Vite + React + TS, Rust workspace with empty crates, `npm run tauri dev`, `cargo test`.
@@ -65,129 +172,6 @@ The architecture (§3) is still designed for the full feature set. The extras pl
   ✅ You should see: Poznań roads drawn grey, width by class; road class colours editable in Settings; clicking a road shows class, lanes, speed, capacity and OSM id; motorway A2 and S5/S11 are classed A/S; a second open is faster (cache).
   Built: `tm-network` (nodes, edges for drawing, directed links; binary geometry format), `tm-osm` (two-pass `.osm.pbf` reader + `.osm` XML reader → classify with the profile, split ways at junctions and at missing nodes, ramps take the class of the most important road they serve, lanes/speed/capacity per direction, urban/rural from zone codes or limits), city cache in `tm-project` (postcard, keyed by file + profile, atomic writes), Tauri `import_osm` job with stages and Cancel, `network_info` / `network_geometry` (raw bytes; replaced by the road mesh in 1.3a) / `edge_info`; UI: full-window MapLibre + deck.gl map (no tile server, transparent background follows the theme, 6 px picking radius, OSM attribution), welcome card with "Open OSM file…", road info card, last file reopened at start-up, road class greys in Settings. Real data (BBBike Poznań, 44 MB): 41,819 edges / 72,759 links in ~1.4 s (release); A2 100 % class A, S5 and S11 97 % class S (the rest are interchange ramps that OSM mappers tagged `highway:class:pl=A`, which the importer follows on purpose).
 - 🟨 **1.3 Road graphics** (user requirement, §2 "Road appearance"). Road surfaces are built as geometry in Rust (crate `tm-roadgfx`) once per city: continuous strokes, generalised centrelines, surfaces with per-point width, junction shapes, kerb outlines, per level. The UI draws the prepared triangles at street scale and simple lines at city scale.
-  - 🟨 **1.3a Clean road surfaces (the four bugs).** Consecutive ways with the same properties merged into one continuous road; centrelines simplified and corners rounded (limited per class); butt ends; lane-count changes tapered over a class-dependent distance; each at-grade junction one shape with rounded kerb corners and a single outer outline; ramps and merges blended through the junction shapes; roads drawn level by level (`bridge`/`tunnel`/`layer`), each level with its own outline; lane markings temporarily off (they return in 1.3b).
+  - 🟨 **1.3a Clean road surfaces (the four bugs), finished as C1.** Consecutive ways with the same properties merged into one continuous road; centrelines simplified and corners rounded (limited per class); butt ends; lane-count changes tapered over a class-dependent distance; each at-grade junction one shape with rounded kerb corners and a single outer outline; ramps and merges blended through the junction shapes; roads drawn level by level (`bridge`/`tunnel`/`layer`), each level with its own outline; lane markings temporarily off (they return in 1.3b).
     ✅ You should see: at the A2 interchange no blobs, bridges clearly over the roads below, ramps joining smoothly; at a normal crossroads one clean junction shape with rounded corners and no lines inside; lane-count changes widen smoothly; no jagged roads.
     Built: crate `tm-roadgfx` (strokes through every node where only two edges meet; Douglas–Peucker 0.75 m then corner rounding with the class radius; widths from lanes × lane width with smoothstep tapers; junction shapes from the legs' kerb lines with Bézier kerb corners, nearby junction nodes clustered so dual-carriageway crossings are one shape; legs keep their full surface up to the node, so merging ramps overlap instead of leaving gaps; an *outward* vector per vertex for the outline), binary format "BCR2" grouped by level, Tauri `road_mesh_bytes` (built at load, ~0.1 s for Poznań: 32k strokes, 16k junctions, 0.99 M vertices, 0.89 M triangles, 23 MB). UI: custom deck.gl `RoadMeshLayer` (uploads the buffers once; per level a kerb pass grown outward by the kerb width, then the surfaces; the same growth by a few pixels per class gives the line style at city scale, fading out between zoom 14 and 15.5), picking by edge index in the shader, selected road outlined in the accent colour, tunnels faded towards the page colour. The old per-edge path drawing and its "BCG2" geometry were removed. 15 Rust tests (strokes, crossroads, T-junction, tapers, smoothing, bridges, bridge joints, dual-carriageway cluster, merging ramp coverage, byte layout) + UI decoder and style tests. Glossary: lane, lane taper, kerb radius, grade separation (PL/EN). **Fixes after the user's second check:** (1) junction shapes rebuilt per node from the legs' straight stretches, with corners taken from the drawn road surface, kerb curves only where their control point lies between the two roads, an independent shape check and a minimal fallback (Poznań: 18 471 junctions, 1 in minimal form, 0 failing; the spike at 28 Czerwca 1956 came from the old multi-node cluster shapes, replaced by per-node shapes plus filled faces between short links); (2) one asphalt colour in the detailed view, class colours only at city scale, asphalt and kerb colours in Settings; (3) roads flow into junctions without a kerb across their ends (the city-scale line has its own outward vectors, format "BCR3"); (4) water, forest and park outlines simplified and rounded, 6-decimal GeoJSON, metric river widths; (5) dark-mode kerb light grey, at least 1.5 px. New profile fields `display.laneWidthM / kerbRadiusM / curveRadiusM / taperLengthM` (parameter group "displayGeometry", draft).
-  - ⬜ **1.3b Polish road markings and roundabouts.** White markings from the profile's rules: dashed lane lines, solid edge lines, single or double solid lines between directions; markings follow tapers and stop at junctions; roundabouts as proper rings; city-scale lines and street-scale roads blend; performance check.
-    ✅ You should see: markings like on Polish roads; roundabouts as rings; zooming in and out stays smooth.
-  - ⬜ **1.3c Lane editing.** Click a road → change lanes per direction → capacity recalculated and shown at once; the road is redrawn with correct markings and tapers (the simulation recalculates once it exists, 3.6/6.1). Edits are kept in memory until the project file (1.5) stores them.
-    ✅ You should see: change Aleja Niepodległości from 2 to 3 lanes per direction; the card shows the new capacity and the road widens with tapers at both ends.
-- ⬜ **1.4 Buildings and land use.** Pastel buildings by use with soft shadows; land use areas. Zone colours (residential, commercial, industrial, office) join the colour settings and presets.
-  ✅ You should see: the calm, flat style from §2; dark mode works too; zone colours editable in Settings and covered by the colour-blind presets.
-- ⬜ **1.5 Project file, autosave, undo/redo baseline** (stores lane edits from 1.3c too).
-  ✅ You should see: kill the app during work, reopen, and the project is restored.
-- ⬜ **1.6 Network cleaning and checks.** Degree-2 collapse, island detection, connectivity report.
-  ✅ You should see: a report "N links, M nodes, K disconnected fragments" with fragments highlighted.
-
-### Phase 2: Assignment engine on known networks (weeks 6–7)
-- ⬜ **2.1 CSR graph + parallel Dijkstra + tests.**
-  ✅ You should see: `cargo test` passes, including shortest-path tests on hand-made networks.
-- ⬜ **2.2 BPR + Bi-conjugate Frank–Wolfe**, validated on the two-route case, Braess and Sioux Falls.
-  ✅ You should see: `cargo test` passes with Sioux Falls within tolerance of the published UE; a built-in **Braess demo** in the app showing that adding a road increases travel time.
-- ⬜ **2.3 Results display.** V/C and LOS colouring plus the thickness/dash encoding from 0.4, click-for-numbers, hover labels with LOS letter and V/C, legend.
-  ✅ You should see: Sioux Falls / Braess coloured by V/C with a readable, colour-blind-safe legend in PL and EN; congestion also visible in greyscale (thickness and dashes); hovering a link shows its V/C as a number.
-
-### Phase 3: Zones and demand, AM-peak car model on Poznań (weeks 8–10)
-- ⬜ **3.1 TAZ generation + centroid connectors** (connect to L/D/Z, never directly to A/S/GP).
-  ✅ You should see: zone outlines over Poznań; click a zone for its area and land-use mix.
-- ⬜ **3.2 Population and jobs from buildings.**
-  ✅ You should see: zone residents and jobs; the city total is within a plausible range of Poznań's real population (shown alongside for comparison).
-- ⬜ **3.3 Trip generation by purpose** (trip rates filled into the profile), then a **fixed car share** per purpose.
-  ✅ You should see: productions/attractions per zone and purpose; a totals panel (trips per resident, car trips).
-- ⬜ **3.4 Gravity distribution** + trip length distribution chart.
-  ✅ You should see: mean trip length per purpose; desire lines from a selected zone.
-- ⬜ **3.5 External zones** at boundary crossings (inbound/outbound/through).
-  ✅ You should see: external zone markers on A2, S5, S11 and the main DK/DW roads, with their volumes.
-- ⬜ **3.6 Car assignment on Poznań (AM peak).**
-  ✅ You should see: Poznań coloured by V/C with known bottlenecks plausibly congested; run time shown.
-- ⬜ **3.7 Performance on Poznań.** Measure and tune to the targets in §4.2.
-  ✅ You should see: full run ≤ 10 s, warm start ≤ 3 s on a mid-range laptop; times shown in the app.
-
-### Phase 4: Explanation + flow particles (weeks 11–13)
-- ⬜ **4.1 Select-link analysis.**
-  ✅ You should see: click a congested road → panel with top OD flows, desire lines, purpose/origin shares.
-- ⬜ **4.2 Hierarchy diagnostics + explanation text** (message keys, PL/EN).
-  ✅ You should see: a congested local street flagged "through traffic / rat-running" with an explanation sentence in the current language; switching language translates it instantly.
-- ⬜ **4.3 Terms in results.** Every number and label in the results panels (V/C, LOS, BPR, free-flow speed, equilibrium, select-link…) is a glossary-linked term.
-  ✅ You should see: hover any results term for a definition, click it to open the glossary entry.
-- ⬜ **4.4 Flow particles** (custom deck.gl layer, positions animated in the vertex shader; quality setting low/medium/high caps the particle count; 60 fps cap; paused when minimised or unfocused). Strictly data-driven: density ∝ assigned volume, speed = congested BPR speed. Colour by **origin zone type** (default), with toggles for **mode** and **trip purpose** (in the MVP, modes are car and external/through; E2/E5 add the rest). A visible label says "visualisation of equilibrium flows, not individual vehicles" (PL/EN, glossary-linked). Particle colours by origin and by mode join the colour settings and presets.
-  ✅ You should see: Poznań alive with tiny pastel particles; busy roads denser, congested roads visibly slower; particles from industrial areas yellow, residential green, through traffic grey; smooth on "high" on a laptop iGPU; CPU usage drops to ~0 when minimised; after an edit and recalc the particles follow the new flows.
-
-### Phase 5: Vocabulary trainer + full bilingual completeness (weeks 14–15), core and never cut
-- ⬜ **5.1 Glossary content.** ~60 terms in 5 levels (basic → road hierarchy → capacity and delay → demand modelling → assignment). Each has PL/EN term, short and long definition, formula where relevant, related terms and a "show me on the map" link. Polish terms follow official usage (WT, Polish traffic engineering textbooks). Already in the data (step 0.4): "level of service (LOS)" / "poziom swobody ruchu (PSR)" and one entry per level LOS/PSR A–F; the trainer must include them.
-  ✅ You should see: a glossary browser with search, levels and filters in both languages; "show me on the map" zooms to an example (e.g. a GP road, a congested link).
-- ⬜ **5.2 Vocabulary trainer v1.** Flashcards with spaced repetition (Leitner boxes), multiple-choice quizzes, per-level progress stored locally, works in PL or EN (and PL↔EN term pairs as an option).
-  ✅ You should see: start level 1, answer cards, close the app, reopen, and progress plus the next due cards are kept.
-- ⬜ **5.3 Map quizzes + unlocking.** Questions on the real map ("which road is wrong class?", "click a collector road", "which link has V/C > 1?"). Learned terms are marked "unlocked" in the main app. A **beginner mode** in the main app shows plain-language labels for terms not yet learned.
-  ✅ You should see: answer a map quiz on Poznań; after finishing level 2, road-hierarchy terms appear as normal terms instead of plain-language hints.
-- ⬜ **5.4 Bilingual completeness audit.** Every screen, error message, explanation, profile name, glossary entry and the installer checked in both languages. Text fits in both (Polish is often longer). A terminology list keeps translations consistent.
-  ✅ You should see: a click-through of every screen in PL and then EN with no English left in PL mode (or vice versa), no cut-off text, and `npm test` key check green.
-
-### Phase 6: Editing (weeks 16–17)
-- ⬜ **6.1 Road editing** (build/delete/reclassify, ramps, outlines and node dots in edit mode) + incremental warm-start recalc.
-  ✅ You should see: delete a Warta bridge → within seconds traffic reroutes and the panel explains where it went; undo restores it.
-- ⬜ **6.2 Zoning and user-placed buildings** with residents/jobs/trips shown per building.
-  ✅ You should see: build a housing estate on empty land, connect it only with a local road, and watch that road fail; add a collector and see the improvement.
-
-### Phase 7: MVP release (week 18)
-- ⬜ **7.1 Installer** (NSIS/MSI with WebView2 offline installer, PL/EN installer language).
-  ✅ You should see: install on a clean Win10 machine without internet; the app starts in the system language.
-- ⬜ **7.2 Low-end test and polish.** Test on a low-end laptop, fix performance and usability issues, and write a short PL/EN user guide.
-  ✅ You should see: the whole MVP flow (import → run → explain → edit → trainer) runs smoothly on a low-end laptop.
-
----
-
-## ➕ Extras (after the MVP, in this order, as time allows)
-
-Each extra follows the same rules as the MVP: tested, bilingual, with glossary terms for new concepts.
-
-### E1: Junctions
-- ⬜ **E1.1 Junction detection and type inference** from OSM and road classes.
-  ✅ You should see: junction icons by type; click one for its type, control and legs, and whether it was inferred or tagged.
-- ⬜ **E1.2 Node delay models per type** (diagonalised), with unit tests per formula.
-  ✅ You should see: junction delay in the road info panel; congested signalised junctions visible as delay hotspots.
-- ⬜ **E1.3 Junction editing + suitability matrix.**
-  ✅ You should see: replace a signalised crossroads with a roundabout → recalc → changed delays; an unsuitable junction for its class pair is flagged.
-- ⬜ **E1.4 Turn lanes and junction view** (user request). Turn lanes from OSM `turn:lanes` (and editable), drawn with white arrows on the road; a junction view showing turning movements as coloured arrows (volume by thickness).
-  ✅ You should see: turn arrows on approach lanes at a crossroads; opening the junction view shows each movement as an arrow.
-
-### E2: Other modes
-- ⬜ **E2.1 Walk and bike networks + skims.**
-- ⬜ **E2.2 Transit network:** OSM routes + optional GTFS (Poznań ZTM) + headway editing.
-  ✅ You should see: tram and bus lines with stops; headway per period editable.
-- ⬜ **E2.3 Mode choice + feedback loop** (replaces the fixed car share).
-  ✅ You should see: a modal split panel; making transit faster lowers car volumes.
-- ⬜ **E2.4 Transit assignment** (optimal strategies) + crowding display.
-  ✅ You should see: line loads and an overcrowded/empty indication per segment.
-- ⬜ **E2.5 User-created lines** (draw route, stops, vehicle type, frequency per period).
-  ✅ You should see: a new tram line → number of people switching from car, and its load profile.
-
-### E3: Road class parameter editor
-- ⬜ **E3.1 Road class editor in the app** (edit class parameters such as capacity, speed and BPR α/β, saved as a profile override). Reclassifying individual roads is already in MVP step 6.1.
-  ✅ You should see: change the capacity of class G and see the results update.
-
-### E4: Time of day
-- ⬜ **E4.1 Five periods** with ToD factors per purpose; per-period assignment (parallel where memory allows).
-- ⬜ **E4.2 Time-of-day slider** and daily AADT view.
-  ✅ You should see: slide from night to PM peak and watch congestion build and fade; a daily total view.
-
-### E5: Freight
-- ⬜ **E5.1 Freight generation/attraction** (industry, logistics, quarries, farms, forests, ports → industry and commercial), truck matrix, PCE, truck access rules, multi-class assignment.
-  ✅ You should see: a truck layer; truck share per road; trucks avoiding roads closed to them; a logistics park on a local road causes visible problems.
-
-### E6: Online import
-- ⬜ **E6.1 City search (Nominatim), draw an area, Overpass download** into the same cache as 1.2.
-  ✅ You should see: type "Poznań", download, close the app, disconnect the internet, reopen — the city loads from the cache.
-
-### E7: Large cities
-- ⬜ **E7.1 Large-city adaptation** (§3.7).
-  ✅ You should see: a large test city (e.g. Warsaw) imports with a simplification notice and still runs.
-
-### E8–E10: Scenarios, calibration, countries
-- ⬜ **E8 Guided scenarios** (Braess, bridge closure, ring road, estate without collector).
-- ⬜ **E9 GUS calibration (PL)** for population/jobs.
-- ⬜ **E10 USA profile** (FHWA classes, HCM junctions) + Census/LEHD option.
-  ✅ You should see: import a US city with correct FHWA classes; switch profile without code changes.
-
-### Later (kept open, not planned yet)
-Turn-level junction delays · origin-based assignment (TAPAS) · crowding feedback in transit assignment · microsimulation engine via the `TrafficEngine` trait · more country profiles.

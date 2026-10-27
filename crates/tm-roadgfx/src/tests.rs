@@ -4,26 +4,44 @@ use tm_network::{Area, Bounds, ClassSource, ClassUpgrade, Edge, Link, Node, Spee
 const ORIGIN: [f64; 2] = [16.9, 52.4];
 /// Class indices as in the Polish profile.
 const A: u8 = 0;
+const Z: u8 = 4;
 const GP: u8 = 2;
 pub(crate) const G: u8 = 3;
 pub(crate) const L: u8 = 5;
 
-pub(crate) fn styles() -> Vec<ClassStyle> {
-    let s = |lane, kerb, curve, taper| ClassStyle {
-        lane_width_m: lane,
+/// The Polish profile's drawing values (classes A … D).
+pub(crate) fn styles() -> Style {
+    let s = |kerb, curve, taper, lanes, centre, edge| ClassStyle {
         kerb_radius_m: kerb,
         curve_radius_m: curve,
-        taper_length_m: taper,
+        taper_ratio: taper,
+        lane_markings: lanes,
+        centre_line: centre,
+        edge_lines: edge,
     };
-    vec![
-        s(3.75, 15.0, 300.0, 150.0),
-        s(3.75, 15.0, 200.0, 120.0),
-        s(3.5, 12.0, 80.0, 60.0),
-        s(3.5, 10.0, 50.0, 40.0),
-        s(3.0, 8.0, 30.0, 30.0),
-        s(2.75, 6.0, 15.0, 20.0),
-        s(2.5, 5.0, 10.0, 15.0),
-    ]
+    use CentreLine::{None as No, Single};
+    Style {
+        classes: vec![
+            s(15.0, 300.0, 37.0, true, No, true),
+            s(15.0, 200.0, 31.0, true, No, true),
+            s(12.0, 80.0, 16.0, true, Single, true),
+            s(10.0, 50.0, 12.0, true, Single, true),
+            s(8.0, 30.0, 8.0, true, Single, false),
+            s(6.0, 15.0, 5.0, false, Single, false),
+            s(5.0, 10.0, 3.0, false, No, false),
+        ],
+        lane_width_m: 3.5,
+        markings: MarkingStyle {
+            line_width_m: 0.12,
+            lane_dash_m: 4.0,
+            lane_gap_m: 8.0,
+            double_spacing_m: 0.12,
+            lane: 0,
+            edge: 0,
+            centre: 0,
+            one_way_left_edge: 0,
+        },
+    }
 }
 
 /// A road for the test network: node ids, extra shape points (metres), and attributes.
@@ -34,10 +52,12 @@ pub(crate) struct Way {
     pub layer: i8,
     pub forward: u8,
     pub backward: u8,
+    pub roundabout: bool,
+    pub name: Option<&'static str>,
 }
 
 pub(crate) fn way(from: u32, to: u32, class: u8) -> Way {
-    Way { nodes: (from, to), via: vec![], class, layer: 0, forward: 1, backward: 1 }
+    Way { nodes: (from, to), via: vec![], class, layer: 0, forward: 1, backward: 1, roundabout: false, name: None }
 }
 
 /// Builds a network from node positions in metres around ORIGIN.
@@ -98,11 +118,12 @@ pub(crate) fn network(nodes: &[(f64, f64)], ways: Vec<Way>) -> Network {
             class_source: ClassSource::OsmType,
             upgrade: ClassUpgrade::None,
             ramp: false,
+            roundabout: w.roundabout,
             layer: w.layer,
             area: Area::Urban,
             length_m,
             osm_way: i as i64,
-            name: None,
+            name: w.name.map(String::from),
             road_ref: None,
             forward,
             backward,
@@ -169,7 +190,7 @@ fn a_crossroads_is_one_shape_with_rounded_corners_and_no_outline_inside() {
     let nodes = [(0.0, 0.0), (100.0, 0.0), (0.0, 100.0), (-100.0, 0.0), (0.0, -100.0)];
     let mesh = build(&network(&nodes, (1..5).map(|n| way(0, n, L)).collect()), &styles());
     assert_eq!(mesh.stats.junctions, 1);
-    let hw = 2.75; // 2 lanes × 2.75 m
+    let hw = 3.5; // 2 lanes × 3.5 m (every lane is drawn equally wide)
     // The whole crossing is surface, so no outline shows inside it.
     for x in [-2.7, -1.0, 0.0, 1.0, 2.7] {
         for y in [-2.7, -1.0, 0.0, 1.0, 2.7] {
@@ -182,10 +203,10 @@ fn a_crossroads_is_one_shape_with_rounded_corners_and_no_outline_inside() {
         }
     }
     // Rounded kerb corners (kerb radius 6 m): the corner is surface, the area behind the curve is not.
-    assert!(covered(&mesh, V2::new(3.5, 3.5)), "rounded corner is filled");
+    assert!(covered(&mesh, V2::new(4.0, 4.0)), "rounded corner is filled");
     assert!(!covered(&mesh, V2::new(6.0, 6.0)), "the curve does not reach the corner of the block");
-    // The outline follows the curve: centre of the kerb circle at (8.75, 8.75), radius 6.
-    let on_curve = V2::new(8.75, 8.75) - V2::new(1.0, 1.0).norm() * 6.2;
+    // The outline follows the curve (its middle is at (5, 5)).
+    let on_curve = V2::new(5.15, 5.15);
     assert!(outline_at(&mesh, on_curve), "kerb outline along the curve at {on_curve:?}");
     // The curves turn gradually.
     let ring = &junction(&mesh).vertices[1..];
@@ -227,18 +248,20 @@ fn lane_changes_taper_smoothly() {
         mesh.fills.iter().flat_map(|f| f.vertices.chunks(2).map(|p| (p[0].x, (p[0] - p[1]).len()))).collect();
     widths.sort_by(|a, b| a.0.total_cmp(&b.0));
     assert!((widths[0].1 - 7.0).abs() < 1e-6 && (widths.last().unwrap().1 - 14.0).abs() < 1e-6);
+    // Taper from the design ratio: 7 m of width change × 12 (class G) = 84 m.
+    let taper = 84.0;
     for w in widths.windows(2) {
         assert!(w[1].1 >= w[0].1 - 1e-9, "never narrows");
         let dx = w[1].0 - w[0].0;
         if dx > 1e-6 {
-            // Smoothstep over 40 m: steepest slope 1.5 × 7 m / 40 m.
-            assert!((w[1].1 - w[0].1) / dx <= 1.5 * 7.0 / 40.0 + 1e-6, "jump at x = {}", w[0].0);
+            // Smoothstep: steepest slope 1.5 × the average.
+            assert!((w[1].1 - w[0].1) / dx <= 1.5 * 7.0 / taper + 1e-6, "jump at x = {}", w[0].0);
         }
     }
-    // The taper is centred on the change and as long as the class's taper length.
+    // The taper is centred on the change.
     assert!(widths.iter().any(|&(x, w)| (x - 200.0).abs() < 1e-6 && (w - 10.5).abs() < 1e-6));
-    assert!(widths.iter().filter(|&&(x, _)| x < 179.0).all(|&(_, w)| (w - 7.0).abs() < 1e-6));
-    assert!(widths.iter().filter(|&&(x, _)| x > 221.0).all(|&(_, w)| (w - 14.0).abs() < 1e-6));
+    assert!(widths.iter().filter(|&&(x, _)| x < 200.0 - taper / 2.0 - 1.0).all(|&(_, w)| (w - 7.0).abs() < 1e-6));
+    assert!(widths.iter().filter(|&&(x, _)| x > 200.0 + taper / 2.0 + 1.0).all(|&(_, w)| (w - 14.0).abs() < 1e-6));
     // No outline where the two pieces meet.
     assert!(!outline_at(&mesh, V2::new(200.0, 0.0)));
 }
@@ -261,7 +284,7 @@ fn wiggly_centrelines_become_smooth_curves_in_the_same_place() {
     let line: Vec<V2> = mesh.fills[0].vertices.chunks(2).map(|p| p[0].lerp(p[1], 0.5)).collect();
     for w in line.windows(3) {
         let turn = (w[1] - w[0]).norm().dot((w[2] - w[1]).norm()).clamp(-1.0, 1.0).acos();
-        assert!(turn < 12f64.to_radians(), "jagged: {}°", turn.to_degrees());
+        assert!(turn < 12f64.to_radians(), "jagged: {}° at {:?} in {:?}", turn.to_degrees(), w[1], line);
     }
     // Still on the road: within the bend's rounding of the original corner, and on it elsewhere.
     for p in &line {
@@ -287,17 +310,31 @@ fn bridges_are_drawn_on_their_own_level_above_the_road_below() {
 }
 
 #[test]
-fn where_a_bridge_starts_its_outline_crosses_the_road() {
+fn where_a_bridge_starts_the_road_flows_on_without_a_seam() {
     let nodes = [(0.0, 0.0), (100.0, 0.0), (200.0, 0.0)];
     let mesh = build(&network(&nodes, vec![way(0, 1, G), Way { layer: 1, ..way(1, 2, G) }]), &styles());
     assert_eq!(mesh.stats.strokes, 1, "one continuous road");
     let ground = mesh.fills.iter().find(|f| f.level == 0).unwrap();
     let bridge = mesh.fills.iter().find(|f| f.level == 1).unwrap();
-    // The bridge's outline goes across its start (drawn over the ground road), the ground road's
-    // outline does not go across its end.
-    assert!(bridge.outward[0].x < -0.5 && bridge.outward[1].x < -0.5);
+    // Neither piece has an outline across the place where they meet: same end points, no
+    // outward push along the road there.
+    assert!(bridge.outward[0].x.abs() < 1e-9 && bridge.outward[1].x.abs() < 1e-9);
     let n = ground.outward.len();
     assert!(ground.outward[n - 1].x.abs() < 1e-9 && ground.outward[n - 2].x.abs() < 1e-9);
+    assert!((bridge.vertices[0] - ground.vertices[n - 2]).len() < 1e-9);
+    // The bridge rises from where it leaves the ground road: lift 0 there, 1 after LIFT_M.
+    assert_eq!((bridge.lift[0], ground.lift[n - 1]), (0.0, 0.0));
+    assert!((bridge.lift[bridge.lift.len() - 1] - 1.0).abs() < 1e-6, "{:?}", bridge.lift);
+    assert!(bridge.lift.windows(2).all(|w| w[1] >= w[0]));
+}
+
+#[test]
+fn a_junction_where_a_bridge_lands_is_on_the_lower_level() {
+    // A bridge (level 1) ends at a junction with two ground roads.
+    let nodes = [(0.0, 0.0), (-100.0, 0.0), (100.0, 0.0), (0.0, -100.0)];
+    let ways = vec![Way { layer: 1, ..way(1, 0, G) }, way(0, 2, G), way(0, 3, L)];
+    let mesh = build(&network(&nodes, ways), &styles());
+    assert_eq!(junction(&mesh).level, 0);
 }
 
 #[test]
@@ -358,7 +395,7 @@ fn a_merging_ramp_blends_into_the_motorway_without_gaps() {
     // Every point of the motorway surface near the merge is covered, with no outline inside.
     for i in 0..=80 {
         let x = -60.0 + f64::from(i) * 1.5;
-        for y in [-3.7, -2.0, 0.0, 2.0, 3.7] {
+        for y in [-3.4, -2.0, 0.0, 2.0, 3.4] {
             assert!(covered(&mesh, V2::new(x, y)), "gap in the motorway at {x}, {y}");
             if y.abs() < 3.0 {
                 assert!(!outline_at(&mesh, V2::new(x, y)), "outline in the motorway at {x}, {y}");
@@ -369,7 +406,7 @@ fn a_merging_ramp_blends_into_the_motorway_without_gaps() {
     let dir = (V2::new(0.0, 0.0) - V2::new(ramp_start.0, ramp_start.1)).norm();
     for i in 0..60 {
         let c = V2::new(ramp_start.0, ramp_start.1) + dir * (140.0 + f64::from(i));
-        for side in [-1.8, 0.0, 1.8] {
+        for side in [-1.7, 0.0, 1.7] {
             assert!(covered(&mesh, c + dir.left() * side), "gap in the ramp at {c:?}");
         }
     }
@@ -386,16 +423,28 @@ fn byte_layout() {
     assert_eq!(f64::from_le_bytes(b[8..16].try_into().unwrap()), ORIGIN[0]);
     assert_eq!(f64::from_le_bytes(b[16..24].try_into().unwrap()), ORIGIN[1]);
     let (fills, vertices, indices) = (u32_at(28) as usize, u32_at(32) as usize, u32_at(36) as usize);
+    let (mark_vertices, mark_indices) = (u32_at(40) as usize, u32_at(44) as usize);
     assert_eq!((fills, vertices), (mesh.fills.len(), mesh.stats.vertices));
     assert_eq!(indices, 3 * mesh.stats.triangles);
-    let size = 40 + vertices * 16 + (fills + 1) * 4 + indices * 4 + fills * 4 + (2 * fills).div_ceil(4) * 4;
-    assert_eq!(b.len(), size);
+    assert_eq!(mark_vertices, mesh.stats.marking_vertices);
+    assert!(mark_vertices > 0, "class L has a centre line");
+    let header = 48;
+    let fill_bytes = vertices * 16
+        + (fills + 1) * 4
+        + indices * 4
+        + fills * 4
+        + (2 * fills).div_ceil(4) * 4
+        + vertices.div_ceil(4) * 4;
+    let mark_bytes = mark_vertices * 12 + mark_vertices.div_ceil(4) * 4 + mark_indices * 4;
+    assert_eq!(b.len(), header + fill_bytes + mark_bytes);
     // Outward vectors as i16 × 8192.
-    let outward0 = i16::from_le_bytes(b[40 + vertices * 8..42 + vertices * 8].try_into().unwrap());
+    let outward0 = i16::from_le_bytes(b[header + vertices * 8..header + 2 + vertices * 8].try_into().unwrap());
     assert_eq!(outward0, (mesh.fills[0].outward[0].x * OUTWARD_SCALE).round() as i16);
-    // Triangle indices stay within the level's vertices.
-    let index_start = 40 + vertices * 16 + (fills + 1) * 4;
+    // Triangle indices stay within the level's vertices, also for the markings.
+    let index_start = header + vertices * 16 + (fills + 1) * 4;
     assert!((0..indices).all(|i| (u32_at(index_start + 4 * i) as usize) < vertices));
+    let mark_index_start = header + fill_bytes + mark_vertices * 12 + mark_vertices.div_ceil(4) * 4;
+    assert!((0..mark_indices).all(|i| (u32_at(mark_index_start + 4 * i) as usize) < mark_vertices));
 }
 
 #[test]
@@ -422,4 +471,366 @@ fn a_road_bending_right_after_a_junction_and_a_very_short_way_give_no_spike() {
             assert!(near, "junction point {v:?} sticks out beyond the roads");
         }
     }
+}
+
+/// Drawn centreline points of all road surfaces (midpoints of the cross-sections).
+fn centreline(mesh: &RoadMesh) -> Vec<V2> {
+    mesh.fills
+        .iter()
+        .filter(|f| f.kind == FillKind::Road)
+        .flat_map(|f| f.vertices.chunks(2).map(|p| p[0].lerp(p[1], 0.5)))
+        .collect()
+}
+
+#[test]
+fn roads_continue_through_junctions_as_one_spine() {
+    // Two straight roads crossing, each split at the crossing, plus a side street off one of them.
+    let nodes = [(0.0, 0.0), (-200.0, 0.0), (200.0, 0.0), (0.0, -200.0), (0.0, 200.0), (100.0, 0.0), (100.0, 80.0)];
+    let ways = vec![way(1, 0, G), way(0, 5, G), way(5, 2, G), way(3, 0, L), way(0, 4, L), way(5, 6, L)];
+    let mesh = build(&network(&nodes, ways), &styles());
+    // Main road (3 edges) one stroke, the crossing road one stroke, the side street one stroke.
+    assert_eq!(mesh.stats.strokes, 3);
+    assert_eq!(mesh.stats.junctions, 2);
+    assert!(mesh.junction_issues.is_empty(), "{:?}", mesh.junction_issues);
+}
+
+#[test]
+fn a_short_piece_with_more_lanes_does_not_bulge() {
+    // Tadeusza Kosciuszki (way 291653792): one-way, 3 lanes, then 45 m with 5 lanes, then 3 lanes;
+    // a side street joins where the 5-lane piece starts.
+    let nodes = [(-200.0, 0.0), (0.0, 0.0), (45.0, 0.0), (250.0, 0.0), (0.0, 60.0)];
+    let lanes = |from, to, n| Way { forward: n, backward: 0, ..way(from, to, G) };
+    let ways = vec![lanes(0, 1, 3), lanes(1, 2, 5), lanes(2, 3, 3), way(1, 4, L)];
+    let mesh = build(&network(&nodes, ways), &styles());
+    let half = 1.5 * 3.5;
+    for f in mesh.fills.iter().filter(|f| f.kind == FillKind::Road && f.vertices.iter().all(|v| v.y.abs() < 20.0)) {
+        for v in &f.vertices {
+            assert!((v.y.abs() - half).abs() < 1e-6, "the road bulges at {v:?}");
+        }
+    }
+}
+
+#[test]
+fn the_drawn_line_never_strays_from_the_osm_line() {
+    // A long winding road with OSM-like noise: a sine curve sampled every 6 m with jitter.
+    let original: Vec<(f64, f64)> = (0..=200)
+        .map(|i| {
+            let x = f64::from(i) * 6.0;
+            let jitter = [0.0, 0.6, -0.4, 0.2, -0.6][i as usize % 5];
+            (x, 40.0 * (x / 150.0).sin() + jitter)
+        })
+        .collect();
+    let nodes = [original[0], original[original.len() - 1]];
+    let via = original[1..original.len() - 1].to_vec();
+    let mesh = build(&network(&nodes, vec![Way { via, ..way(0, 1, Z) }]), &styles());
+    assert!(mesh.stats.max_offset_m <= MAX_OFFSET_M + 1e-9);
+    let dist = |p: V2, line: &[V2]| {
+        line.windows(2)
+            .map(|w| {
+                let (a, b) = (w[0], w[1]);
+                let f = ((p - a).dot(b - a) / (b - a).dot(b - a)).clamp(0.0, 1.0);
+                (p - a.lerp(b, f)).len()
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    let osm: Vec<V2> = original.iter().map(|&(x, y)| V2::new(x, y)).collect();
+    let drawn = centreline(&mesh);
+    for &p in &drawn {
+        assert!(dist(p, &osm) <= MAX_OFFSET_M + 1e-6, "drawn point {p:?} strays from the OSM line");
+    }
+    for &p in &osm {
+        assert!(dist(p, &drawn) <= MAX_OFFSET_M + 1e-6, "OSM point {p:?} is far from the drawn line");
+    }
+    // And it is smooth: no kinks above 12 degrees.
+    for w in drawn.windows(3) {
+        let turn = (w[1] - w[0]).norm().dot((w[2] - w[1]).norm()).clamp(-1.0, 1.0).acos();
+        assert!(turn < 12f64.to_radians(), "kink of {} degrees at {:?}", turn.to_degrees(), w[1]);
+    }
+}
+
+#[test]
+fn a_roundabout_becomes_a_true_circle_with_its_legs_joined() {
+    // A slightly irregular ring of radius ~20 m with four one-way pieces and four approach roads.
+    let r = 20.0;
+    let ring_pt = |deg: f64, wobble: f64| {
+        let a = deg.to_radians();
+        ((r + wobble) * a.cos(), (r + wobble) * a.sin())
+    };
+    let nodes = [
+        ring_pt(0.0, 0.3),
+        ring_pt(90.0, -0.3),
+        ring_pt(180.0, 0.2),
+        ring_pt(270.0, -0.2),
+        (150.0, 0.0),
+        (0.0, 150.0),
+        (-150.0, 0.0),
+        (0.0, -150.0),
+    ];
+    let piece = |from: u32, to: u32, a0: f64| Way {
+        via: (1..6).map(|k| ring_pt(a0 + 15.0 * f64::from(k), if k % 2 == 0 { 0.4 } else { -0.4 })).collect(),
+        forward: 1,
+        backward: 0,
+        roundabout: true,
+        ..way(from, to, Z)
+    };
+    let ways = vec![
+        piece(0, 1, 0.0),
+        piece(1, 2, 90.0),
+        piece(2, 3, 180.0),
+        piece(3, 0, 270.0),
+        way(4, 0, G),
+        way(5, 1, Z),
+        way(6, 2, G),
+        way(7, 3, Z),
+    ];
+    let mesh = build(&network(&nodes, ways), &styles());
+    assert_eq!((mesh.stats.ring_circles, mesh.stats.ring_ellipses), (1, 0));
+    let ring = mesh.rings[0];
+    assert!((ring.a - r).abs() < 0.5 && ring.centre.len() < 0.5, "{ring:?}");
+    assert!(mesh.junction_issues.is_empty(), "{:?}", mesh.junction_issues);
+    // The ring surface is a clean band around the fitted circle (one lane: 1.75 m either side).
+    let ring_fills =
+        mesh.fills.iter().filter(|f| f.kind == FillKind::Road && f.vertices.iter().all(|v| (v.len() - r).abs() < 3.0));
+    for f in ring_fills {
+        for v in &f.vertices {
+            assert!(((*v - ring.centre).len() - ring.a).abs() < 1.75 + 0.05, "ring vertex {v:?} off the band");
+        }
+    }
+    // The approach roads reach the ring: covered right next to it.
+    assert!(covered(&mesh, V2::new(ring.centre.x + ring.a + 2.0, ring.centre.y)));
+}
+
+#[test]
+fn markings_follow_the_profile_rules_and_stop_at_junctions() {
+    // A two-way G road with 2 + 2 lanes crossed by a local street at x = 0.
+    let nodes = [(-300.0, 0.0), (0.0, 0.0), (300.0, 0.0), (0.0, -100.0), (0.0, 100.0)];
+    let main = |from, to| Way { forward: 2, backward: 2, ..way(from, to, G) };
+    let ways = vec![main(0, 1), main(1, 2), way(3, 1, L), way(1, 4, L)];
+    let mut style = styles();
+    style.markings.centre = 1; // yellow centre lines, as in the USA
+    let mesh = build(&network(&nodes, ways), &style);
+    let on_main: Vec<&Marking> =
+        mesh.markings.iter().filter(|m| m.vertices.iter().all(|v| v.y.abs() < 8.0 && v.x.abs() > 5.0)).collect();
+    let ys = |m: &Marking| m.vertices.iter().map(|v| v.y).sum::<f64>() / m.vertices.len() as f64;
+    // Double centre line (both directions have two lanes), yellow; lane lines and edge lines white.
+    let centre: Vec<&&Marking> = on_main.iter().filter(|m| ys(m).abs() < 0.5).collect();
+    assert!(!centre.is_empty() && centre.iter().all(|m| m.color == 1));
+    assert!(centre.iter().any(|m| ys(m) > 0.05) && centre.iter().any(|m| ys(m) < -0.05), "two centre lines");
+    let lanes: Vec<&&Marking> = on_main.iter().filter(|m| (ys(m).abs() - 3.5).abs() < 0.2).collect();
+    assert!(lanes.len() > 20 && lanes.iter().all(|m| m.color == 0), "dashed lane lines");
+    // Dashes are 4 m long.
+    for m in &lanes {
+        let len = (m.vertices[m.vertices.len() - 1] - m.vertices[0]).len();
+        assert!(len <= 4.0 + 0.2, "dash of {len} m");
+    }
+    let edges: Vec<&&Marking> = on_main.iter().filter(|m| (ys(m).abs() - (7.0 - 0.3)).abs() < 0.2).collect();
+    assert!(edges.len() >= 4 && edges.iter().all(|m| m.color == 0), "edge lines on both sides of both halves");
+    // Nothing inside the junction.
+    for m in &mesh.markings {
+        for v in &m.vertices {
+            assert!(!(v.x.abs() < 3.5 && v.y.abs() < 7.0), "marking inside the junction at {v:?}");
+        }
+    }
+    // The local street has a single solid centre line and no edge lines.
+    let local: Vec<&Marking> = mesh.markings.iter().filter(|m| m.vertices.iter().all(|v| v.y.abs() > 12.0)).collect();
+    assert!(!local.is_empty() && local.iter().all(|m| m.vertices.iter().all(|v| v.x.abs() < 0.2)));
+}
+
+#[test]
+fn two_tapers_meeting_at_one_spot_leave_no_spike() {
+    // Swiety Marcin: 2 lanes, 3 lanes, then 4 lanes, each change tapered; the first taper ends
+    // where the second begins.
+    let nodes = [(-100.0, 0.0), (0.0, 0.0), (42.0, 0.0), (200.0, 0.0)];
+    let lanes = |from, to, n| Way { forward: n, backward: 0, ..way(from, to, G) };
+    let mesh = build(&network(&nodes, vec![lanes(0, 1, 2), lanes(1, 2, 3), lanes(2, 3, 4)]), &styles());
+    for f in &mesh.fills {
+        for pair in f.vertices.chunks(2) {
+            let w = (pair[0] - pair[1]).len();
+            assert!((7.0 - 1e-6..=14.0 + 1e-6).contains(&w), "width {w} at {:?}", pair[0]);
+        }
+    }
+    // The drawn line never steps back or doubles a point.
+    let line = centreline(&mesh);
+    for w in line.windows(2) {
+        assert!(w[1].x >= w[0].x - 1e-9 && (w[1] - w[0]).len() > 1e-3 || (w[1] - w[0]).len() < 1e-12);
+    }
+}
+
+#[test]
+fn the_geometry_checks_pass_on_every_test_network() {
+    let one_way = |from, to, lanes, class| Way { forward: lanes, backward: 0, ..way(from, to, class) };
+    let r = 20.0;
+    let ring_pt = |deg: f64| {
+        let a = f64::to_radians(deg);
+        (r * a.cos(), r * a.sin())
+    };
+    let ring = |from: u32, to: u32, a0: f64| Way {
+        via: (1..6).map(|k| ring_pt(a0 + 15.0 * f64::from(k))).collect(),
+        forward: 1,
+        backward: 0,
+        roundabout: true,
+        ..way(from, to, Z)
+    };
+    type Case = (&'static str, Vec<(f64, f64)>, Vec<Way>);
+    let cases: Vec<Case> = vec![
+        (
+            "crossroads",
+            vec![(0.0, 0.0), (100.0, 0.0), (0.0, 100.0), (-100.0, 0.0), (0.0, -100.0)],
+            (1..5).map(|n| way(0, n, L)).collect(),
+        ),
+        (
+            "T-junction",
+            vec![(0.0, 0.0), (100.0, 0.0), (-100.0, 0.0), (0.0, -100.0)],
+            vec![way(0, 1, G), way(2, 0, G), way(0, 3, L)],
+        ),
+        (
+            "spines with a side street",
+            vec![(0.0, 0.0), (-200.0, 0.0), (200.0, 0.0), (0.0, -200.0), (0.0, 200.0), (100.0, 0.0), (100.0, 80.0)],
+            vec![way(1, 0, G), way(0, 5, G), way(5, 2, G), way(3, 0, L), way(0, 4, L), way(5, 6, L)],
+        ),
+        (
+            "Koscuszki",
+            vec![(-200.0, 0.0), (0.0, 0.0), (45.0, 0.0), (250.0, 0.0), (0.0, 60.0)],
+            vec![one_way(0, 1, 3, G), one_way(1, 2, 5, G), one_way(2, 3, 3, G), way(1, 4, L)],
+        ),
+        (
+            "turn lanes before a junction",
+            vec![(-300.0, 0.0), (-60.0, 0.0), (0.0, 0.0), (300.0, 0.0), (0.0, 100.0), (0.0, -100.0)],
+            vec![one_way(0, 1, 2, G), one_way(1, 2, 4, G), one_way(2, 3, 2, G), way(2, 4, L), way(5, 2, L)],
+        ),
+        (
+            "merging ramp",
+            vec![(-300.0, 0.0), (0.0, 0.0), (300.0, 0.0), (-200.0, -28.1)],
+            vec![one_way(0, 1, 2, A), one_way(1, 2, 2, A), one_way(3, 1, 1, A)],
+        ),
+        (
+            "roundabout",
+            vec![
+                ring_pt(0.0),
+                ring_pt(90.0),
+                ring_pt(180.0),
+                ring_pt(270.0),
+                (150.0, 0.0),
+                (0.0, 150.0),
+                (-150.0, 0.0),
+                (0.0, -150.0),
+            ],
+            vec![
+                ring(0, 1, 0.0),
+                ring(1, 2, 90.0),
+                ring(2, 3, 180.0),
+                ring(3, 0, 270.0),
+                way(4, 0, G),
+                way(5, 1, Z),
+                way(6, 2, G),
+                way(7, 3, Z),
+            ],
+        ),
+        (
+            "bridge landing at a junction",
+            vec![(0.0, 0.0), (-100.0, 0.0), (100.0, 0.0), (0.0, -100.0)],
+            vec![Way { layer: 1, ..way(1, 0, G) }, way(0, 2, G), way(0, 3, L)],
+        ),
+    ];
+    for (name, nodes, ways) in cases {
+        let mesh = build_checked(&network(&nodes, ways), &styles());
+        let report = mesh.report.expect("checked");
+        assert!(report.samples > 0, "{name}: nothing tested");
+        assert!(report.is_clean(), "{name}: {report:?}");
+    }
+}
+
+#[test]
+fn the_turn_lanes_before_a_junction_stay_and_a_lone_wide_piece_goes() {
+    let one_way = |from, to, lanes| Way { forward: lanes, backward: 0, ..way(from, to, G) };
+    // 2 lanes, then 60 m with 4 lanes ending at a junction, then 2 lanes.
+    let nodes = [(-300.0, 0.0), (-60.0, 0.0), (0.0, 0.0), (300.0, 0.0), (0.0, 100.0), (0.0, -100.0)];
+    let ways = vec![one_way(0, 1, 2), one_way(1, 2, 4), one_way(2, 3, 2), way(2, 4, L), way(5, 2, L)];
+    let mesh = build(&network(&nodes, ways), &styles());
+    // Widths of the cross-sections between x0 and x1 on the main road.
+    let widths = |x0: f64, x1: f64| -> Vec<f64> {
+        mesh.fills
+            .iter()
+            .filter(|f| f.kind == FillKind::Road)
+            .flat_map(|f| f.vertices.chunks(2))
+            // Cross-sections of the east–west main road (north–south across it).
+            .filter(|p| p[0].x >= x0 && p[0].x <= x1 && (p[0] - p[1]).y.abs() > (p[0] - p[1]).x.abs())
+            .map(|p| (p[0] - p[1]).len())
+            .collect()
+    };
+    let near_junction = widths(-30.5, 0.1);
+    assert!(!near_junction.is_empty() && near_junction.iter().all(|w| (w - 14.0).abs() < 0.01), "{near_junction:?}");
+    assert!(widths(-300.0, -150.0).iter().all(|w| (w - 7.0).abs() < 0.01));
+    // The same 4-lane piece with no junction at its end is flattened.
+    let nodes = [(-300.0, 0.0), (-60.0, 0.0), (0.0, 0.0), (300.0, 0.0)];
+    let mesh = build(&network(&nodes, vec![one_way(0, 1, 2), one_way(1, 2, 4), one_way(2, 3, 2)]), &styles());
+    assert!(mesh.fills.iter().flat_map(|f| f.vertices.chunks(2)).all(|p| ((p[0] - p[1]).len() - 7.0).abs() < 0.01));
+}
+
+#[test]
+fn a_tiny_stub_past_a_junction_is_left_out() {
+    // A crossroads where one OSM way overshoots the junction by 1.5 m.
+    let nodes = [(0.0, 0.0), (100.0, 0.0), (-100.0, 0.0), (0.0, 100.0), (0.0, -1.5)];
+    let mesh = build(&network(&nodes, vec![way(1, 0, G), way(0, 2, G), way(3, 0, L), way(0, 4, L)]), &styles());
+    assert_eq!(mesh.stats.stubs_removed, 1);
+    // A real dead end of 30 m stays.
+    let nodes = [(0.0, 0.0), (100.0, 0.0), (-100.0, 0.0), (0.0, 100.0), (0.0, -30.0)];
+    let mesh = build(&network(&nodes, vec![way(1, 0, G), way(0, 2, G), way(3, 0, L), way(0, 4, L)]), &styles());
+    assert_eq!(mesh.stats.stubs_removed, 0);
+}
+
+#[test]
+fn a_side_road_meets_the_main_road_exactly_on_its_drawn_line() {
+    // The main road wiggles (simplified away), the side road joins at a node on the wiggle.
+    let nodes = [(-200.0, 0.0), (0.0, 1.2), (200.0, 0.0), (0.0, 120.0)];
+    let main_a = Way { via: vec![(-100.0, -0.6), (-50.0, 0.7)], ..way(0, 1, G) };
+    let main_b = Way { via: vec![(50.0, -0.8), (100.0, 0.6)], ..way(1, 2, G) };
+    let mesh = build_checked(&network(&nodes, vec![main_a, main_b, way(1, 3, L)]), &styles());
+    let report = mesh.report.clone().unwrap();
+    assert!(report.is_clean(), "{report:?}");
+    let side_end = mesh
+        .fills
+        .iter()
+        .filter(|f| f.kind == FillKind::Road && f.vertices.iter().any(|v| v.y > 60.0))
+        .flat_map(|f| f.vertices.chunks(2).map(|p| p[0].lerp(p[1], 0.5)))
+        .min_by(|a, b| a.y.total_cmp(&b.y))
+        .unwrap();
+    let main_y =
+        centreline(&mesh).into_iter().filter(|p| p.x.abs() < 2.0 && p.y < 5.0).map(|p| p.y).fold(f64::NAN, f64::max);
+    assert!((side_end.y - main_y).abs() < 1e-6, "side road ends at {side_end:?}, main road at y = {main_y}");
+}
+
+#[test]
+fn a_short_passage_is_on_street_level_but_a_tunnel_under_a_road_stays_below() {
+    // A street with a 17 m "tunnel" (a passage under a building) and nothing above it.
+    let nodes = [(0.0, 0.0), (100.0, 0.0), (117.0, 0.0), (200.0, 0.0)];
+    let ways = vec![way(0, 1, L), Way { layer: -1, ..way(1, 2, L) }, way(2, 3, L)];
+    let mesh = build_checked(&network(&nodes, ways), &styles());
+    assert_eq!(mesh.stats.passages, 1);
+    assert!(mesh.fills.iter().all(|f| f.level == 0), "the whole street on one level");
+    assert!(mesh.report.unwrap().is_clean());
+    // The same short tunnel under a crossing road stays a tunnel.
+    let nodes = [(0.0, 0.0), (100.0, 0.0), (117.0, 0.0), (200.0, 0.0), (108.0, -50.0), (108.0, 50.0)];
+    let ways = vec![way(0, 1, L), Way { layer: -1, ..way(1, 2, L) }, way(2, 3, L), way(4, 5, G)];
+    let mesh = build(&network(&nodes, ways), &styles());
+    assert_eq!(mesh.stats.passages, 0);
+    assert!(mesh.fills.iter().any(|f| f.level == -1));
+}
+
+#[test]
+fn a_short_ground_piece_between_two_tunnel_pieces_is_one_tunnel() {
+    // Czechoslowacka: 11 m tunnel, 12 m ground, 99 m tunnel, under a crossing road.
+    let nodes =
+        [(0.0, 0.0), (50.0, 0.0), (61.0, 0.0), (73.0, 0.0), (172.0, 0.0), (250.0, 0.0), (120.0, -60.0), (120.0, 60.0)];
+    let tunnel = |from, to| Way { layer: -1, ..way(from, to, Z) };
+    let ways = vec![way(0, 1, Z), tunnel(1, 2), way(2, 3, Z), tunnel(3, 4), way(4, 5, Z), way(6, 7, G)];
+    let mesh = build(&network(&nodes, ways), &styles());
+    let tunnel_fills: Vec<&Fill> = mesh.fills.iter().filter(|f| f.level == -1).collect();
+    assert_eq!(tunnel_fills.len(), 3, "the 12 m piece joins the tunnel");
+    assert!(
+        mesh.fills
+            .iter()
+            .filter(|f| f.level == 0 && f.kind == FillKind::Road)
+            .all(|f| f.vertices.iter().all(|v| v.x < 50.5 || v.x > 171.5 || v.y.abs() > 8.0))
+    );
 }

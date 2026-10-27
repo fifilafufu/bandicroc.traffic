@@ -127,6 +127,7 @@ dependencies = [
  "tm-profile",
  "tm-project",
  "tm-roadgfx",
+ "tm-roads",
 ]
 
 [[package]]
@@ -3876,6 +3877,16 @@ name = "tm-roadgfx"
 version = "0.1.0"
 dependencies = [
  "tm-network",
+ "tm-profile",
+]
+
+[[package]]
+name = "tm-roads"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tm-msg",
  "tm-profile",
 ]
 

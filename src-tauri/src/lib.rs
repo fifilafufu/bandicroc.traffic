@@ -4,6 +4,7 @@
 mod demo;
 mod network;
 mod profile;
+mod sandbox;
 
 use std::backtrace::Backtrace;
 use std::sync::Arc;
@@ -99,7 +100,11 @@ pub fn run() {
             network::network_info,
             network::road_mesh_bytes,
             network::base_map_geojson,
-            network::edge_info
+            network::edge_info,
+            sandbox::sandbox_edit,
+            sandbox::sandbox_mesh,
+            sandbox::sandbox_info,
+            sandbox::sandbox_preview
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Tauri application");

@@ -22,8 +22,9 @@ export type LosLevel = (typeof LOS_LEVELS)[number];
 export const LANDSCAPE_KEYS = ["water", "forest", "green"] as const;
 export type LandscapeKey = (typeof LANDSCAPE_KEYS)[number];
 
-/** Road surfaces in the detailed view: one asphalt colour for every road, and the kerb outline. */
-export const ROAD_SURFACE_KEYS = ["asphalt", "kerb"] as const;
+/** Road surfaces in the detailed view: one asphalt colour for every road, the kerb outline and the
+ *  two marking colours (which lines use which comes from the country profile). */
+export const ROAD_SURFACE_KEYS = ["asphalt", "kerb", "markingWhite", "markingYellow"] as const;
 export type RoadSurfaceKey = (typeof ROAD_SURFACE_KEYS)[number];
 
 export const COLOR_CATEGORIES = {
@@ -54,15 +55,15 @@ export type CategoryColors = { [C in FixedColorCategory]: Record<(typeof COLOR_C
 // Muted pastels under the roads, separated mainly by lightness so they work for every colour
 // vision type (checked in palette.test.ts); every preset uses them, and they can be changed.
 const LANDSCAPE: Record<Theme, Record<LandscapeKey, string>> = {
-  light: { water: "#B7DDF1", forest: "#B4CEA9", green: "#DDE3C8" },
-  dark: { water: "#103949", forest: "#313F2C", green: "#272C1F" },
+  light: { water: "#A9D3EA", forest: "#A8C999", green: "#D3E3B9" },
+  dark: { water: "#15394A", forest: "#2F432D", green: "#262D21" },
 };
 
-// One asphalt grey for every road when zoomed in (width shows the road's size); the kerb is
+// One neutral asphalt grey for every road when zoomed in (width shows the road's size); the kerb is
 // darker in light mode and lighter in dark mode, so roads stand out on both (palette.test.ts).
 const ROAD_SURFACE: Record<Theme, Record<RoadSurfaceKey, string>> = {
-  light: { asphalt: "#9C9890", kerb: "#5F5B54" },
-  dark: { asphalt: "#55534E", kerb: "#A39F96" },
+  light: { asphalt: "#8E9195", kerb: "#5A5D62", markingWhite: "#FFFFFF", markingYellow: "#F7D046" },
+  dark: { asphalt: "#5E6064", kerb: "#A9ACB0", markingWhite: "#E9E9E6", markingYellow: "#E2B93B" },
 };
 
 const los = (colors: readonly string[]) =>

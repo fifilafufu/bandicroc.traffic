@@ -794,12 +794,13 @@
         "en": "A stretch where the carriageway gradually widens or narrows as a lane is added or dropped."
       },
       "long": {
-        "pl": "Pas nie pojawia się skokowo: kierowcy potrzebują długości, żeby płynnie zmienić tor jazdy. Im szybsza droga, tym dłuższy klin. Na mapie zmiana szerokości jest rozłożona na długość zależną od klasy drogi.",
-        "en": "A lane never appears all at once: drivers need distance to change course smoothly. The faster the road, the longer the taper. On the map the change of width is spread over a length that depends on the road class."
+        "pl": "Pas nie pojawia się skokowo: kierowcy potrzebują długości, żeby płynnie zmienić tor jazdy. Im szybsza droga, tym dłuższy klin. Na mapie długość klina to zmiana szerokości razy współczynnik klasy z wartości projektowych (np. 12 dla G: pas 3,5 m na 42 m). Krótki odcinek z dodatkowym pasem, na którym nie zmieściłyby się dwa kliny, jest rysowany w szerokości sąsiadów.",
+        "en": "A lane never appears all at once: drivers need distance to change course smoothly. The faster the road, the longer the taper. On the map the taper is the width change times the class's ratio from design values (e.g. 12 for G: a 3.5 m lane over 42 m). A short piece with an extra lane, too short for two tapers, is drawn as wide as its neighbours."
       },
       "related": [
-        "lane",
-        "design-speed"
+        "carriageway",
+        "design-speed",
+        "lane"
       ]
     },
     {
@@ -841,7 +842,407 @@
         "interchange",
         "ramp",
         "class-pl-a",
-        "class-pl-s"
+        "class-pl-s",
+        "flyover"
+      ]
+    },
+    {
+      "id": "carriageway",
+      "level": 1,
+      "term": {
+        "pl": "Jezdnia",
+        "en": "Carriageway"
+      },
+      "short": {
+        "pl": "Część drogi przeznaczona do ruchu pojazdów, złożona z pasów ruchu.",
+        "en": "The part of a road meant for vehicles, made up of traffic lanes."
+      },
+      "long": {
+        "pl": "Droga dwujezdniowa ma dwie jezdnie rozdzielone pasem dzielącym, po jednej dla każdego kierunku. Chodnik i pobocze nie należą do jezdni. Na mapie szerokość jezdni to liczba pasów razy jedna, stała szerokość pasa.",
+        "en": "A dual carriageway has two carriageways separated by a median, one per direction. Pavements and shoulders are not part of the carriageway. On the map the carriageway is as wide as its number of lanes times one fixed lane width."
+      },
+      "related": [
+        "lane",
+        "road-marking"
+      ]
+    },
+    {
+      "id": "road-marking",
+      "level": 1,
+      "term": {
+        "pl": "Oznakowanie poziome",
+        "en": "Road markings"
+      },
+      "short": {
+        "pl": "Linie i symbole na nawierzchni, które pokazują kierowcom pasy, kierunki i krawędzie jezdni.",
+        "en": "Lines and symbols on the road surface that show drivers the lanes, directions and edges of the carriageway."
+      },
+      "long": {
+        "pl": "W Polsce znaki poziome są białe (żółte tylko tymczasowe). W USA linie rozdzielające kierunki ruchu są żółte, a linie między pasami i krawędziowe białe, więc kolor od razu mówi, czy obok jedzie ruch przeciwny. Na mapie linie pojawiają się po przybliżeniu i kończą się przed skrzyżowaniem.",
+        "en": "In Poland road markings are white (yellow only for temporary ones). In the USA the lines between opposite directions are yellow and lane and edge lines white, so the colour tells at once whether oncoming traffic is next to you. On the map the lines appear when you zoom in and stop before a junction."
+      },
+      "related": [
+        "lane-line",
+        "centre-line",
+        "edge-line",
+        "carriageway"
+      ]
+    },
+    {
+      "id": "lane-line",
+      "level": 1,
+      "term": {
+        "pl": "Linia segregacyjna",
+        "en": "Lane line"
+      },
+      "short": {
+        "pl": "Przerywana linia między pasami ruchu tego samego kierunku; wolno ją przekraczać przy zmianie pasa.",
+        "en": "A dashed line between lanes of the same direction; you may cross it to change lanes."
+      },
+      "long": {
+        "pl": "Liczba linii segregacyjnych to liczba pasów w danym kierunku minus jeden, więc z oznakowania można odczytać przekrój drogi. Na mapie kreska ma 4 m, a przerwa 8 m (wartości z profilu, do sprawdzenia).",
+        "en": "There is one lane line fewer than the lanes in a direction, so the markings show the road's cross-section. On the map each dash is 4 m long with an 8 m gap (profile values, to be checked)."
+      },
+      "related": [
+        "road-marking",
+        "lane",
+        "centre-line"
+      ]
+    },
+    {
+      "id": "centre-line",
+      "level": 1,
+      "term": {
+        "pl": "Linia rozdzielająca kierunki ruchu",
+        "en": "Centre line"
+      },
+      "short": {
+        "pl": "Linia między pasami przeciwnych kierunków na drodze jednojezdniowej; ciągłej nie wolno przekraczać.",
+        "en": "The line between lanes of opposite directions on a single carriageway; a solid one must not be crossed."
+      },
+      "long": {
+        "pl": "Na szerszych drogach (co najmniej dwa pasy w każdym kierunku) stosuje się linię podwójną ciągłą. Drogi dwujezdniowe, np. klasy A i S, nie mają linii środkowej, bo kierunki rozdziela pas dzielący. W USA ta linia jest żółta.",
+        "en": "Wider roads (two or more lanes in each direction) get a double solid line. Dual carriageways such as class A and S roads have no centre line, because a median separates the directions. In the USA this line is yellow."
+      },
+      "related": [
+        "road-marking",
+        "lane-line",
+        "carriageway"
+      ]
+    },
+    {
+      "id": "edge-line",
+      "level": 1,
+      "term": {
+        "pl": "Linia krawędziowa",
+        "en": "Edge line"
+      },
+      "short": {
+        "pl": "Ciągła linia wyznaczająca krawędź jezdni.",
+        "en": "A solid line that marks the edge of the carriageway."
+      },
+      "long": {
+        "pl": "Pomaga utrzymać tor jazdy, zwłaszcza w nocy i przy dużej prędkości, dlatego stosuje się ją głównie na drogach wyższych klas. Na mapie mają ją drogi A, S, GP i G (według profilu).",
+        "en": "It helps drivers keep their course, especially at night and at speed, so it is used mainly on higher-class roads. On the map, A, S, GP and G roads have it (per the profile)."
+      },
+      "related": [
+        "road-marking",
+        "carriageway"
+      ]
+    },
+    {
+      "id": "roundabout",
+      "level": 2,
+      "term": {
+        "pl": "Rondo (skrzyżowanie z ruchem okrężnym)",
+        "en": "Roundabout"
+      },
+      "short": {
+        "pl": "Skrzyżowanie, na którym pojazdy objeżdżają wyspę środkową w jednym kierunku.",
+        "en": "A junction where vehicles circulate one way around a central island."
+      },
+      "long": {
+        "pl": "Ruch okrężny wymusza zwolnienie i zastępuje kolizyjne skręty w lewo łagodnym włączaniem się, dlatego ronda są zwykle bezpieczniejsze od zwykłych skrzyżowań. Na mapie pierścień z OSM jest zastępowany najlepiej dopasowanym okręgiem albo elipsą (nigdy na siłę okręgiem).",
+        "en": "Circulating traffic has to slow down, and conflicting left turns are replaced by gentle merging, which is why roundabouts are usually safer than ordinary junctions. On the map the OSM ring is replaced by its best-fitting circle or ellipse (never forced into a circle)."
+      },
+      "related": [
+        "kerb-radius",
+        "lane"
+      ]
+    },
+    {
+      "id": "flyover",
+      "level": 2,
+      "term": {
+        "pl": "Wiadukt (estakada)",
+        "en": "Flyover"
+      },
+      "short": {
+        "pl": "Obiekt, po którym droga przechodzi nad inną drogą lub torami.",
+        "en": "A structure that carries a road over another road or a railway."
+      },
+      "long": {
+        "pl": "Wiadukty tworzą skrzyżowania dwupoziomowe i węzły. Na mapie wyższy poziom ma mocniejszy obrys i rzuca miękki cień na to, co pod nim, więc od razu widać, co jest na górze.",
+        "en": "Flyovers make grade-separated crossings and interchanges. On the map a higher level has a stronger outline and casts a soft shadow on what is below it, so you can see at once what is on top."
+      },
+      "related": [
+        "grade-separation",
+        "interchange"
+      ]
+    },
+    {
+      "id": "t-junction",
+      "level": 1,
+      "term": {
+        "pl": "Skrzyżowanie typu T (trójwlotowe)",
+        "en": "T-junction"
+      },
+      "short": {
+        "pl": "Skrzyżowanie, na którym jedna droga kończy się na drugiej.",
+        "en": "A junction where one road ends at another."
+      },
+      "long": {
+        "pl": "Droga podporządkowana dochodzi do drogi głównej z boku, a droga główna biegnie dalej prosto. Narożniki krawężnika są zaokrąglone promieniem zależnym od klasy drogi, żeby pojazdy mogły wygodnie skręcać.",
+        "en": "The minor road meets the main road from the side, and the main road carries straight on. The kerb corners are rounded with a radius that depends on the road class, so vehicles can turn comfortably."
+      },
+      "related": [
+        "crossroads",
+        "kerb-radius",
+        "road-hierarchy"
+      ]
+    },
+    {
+      "id": "crossroads",
+      "level": 1,
+      "term": {
+        "pl": "Skrzyżowanie czterowlotowe",
+        "en": "Crossroads"
+      },
+      "short": {
+        "pl": "Skrzyżowanie dwóch dróg, które przecinają się na jednym poziomie.",
+        "en": "A junction where two roads cross each other on the same level."
+      },
+      "long": {
+        "pl": "Cztery wloty spotykają się w jednym miejscu. Gdy jedna z dróg prowadzi się nad drugą (wiadukt), nie ma skrzyżowania: to skrzyżowanie dwupoziomowe.",
+        "en": "Four arms meet in one place. When one road is carried over the other (a flyover), there is no junction: the roads are grade-separated."
+      },
+      "related": [
+        "t-junction",
+        "roundabout",
+        "grade-separation"
+      ]
+    },
+    {
+      "id": "one-way-road",
+      "level": 1,
+      "term": {
+        "pl": "Droga jednokierunkowa",
+        "en": "One-way road"
+      },
+      "short": {
+        "pl": "Droga, po której wszystkie pasy prowadzą w jednym kierunku.",
+        "en": "A road whose lanes all carry traffic in one direction."
+      },
+      "long": {
+        "pl": "Nie ma na niej linii środkowej między kierunkami. Pierścień ronda jest drogą jednokierunkową: w Polsce ruch odbywa się przeciwnie do ruchu wskazówek zegara.",
+        "en": "It has no centre line between directions. A roundabout's ring is a one-way road: in right-hand traffic it runs anticlockwise."
+      },
+      "related": [
+        "lane",
+        "centre-line",
+        "roundabout"
+      ]
+    },
+    {
+      "id": "hard-shoulder",
+      "level": 2,
+      "term": {
+        "pl": "Pas awaryjny (utwardzona część pobocza)",
+        "en": "Hard shoulder"
+      },
+      "short": {
+        "pl": "Utwardzony pas obok jezdni, za linią krawędziową, na zatrzymanie się w razie awarii.",
+        "en": "A paved strip beside the carriageway, outside the edge line, for stopping in an emergency."
+      },
+      "long": {
+        "pl": "Autostrady (3,00 m) i drogi ekspresowe (2,50 m) mają pas awaryjny; drogi GP, G i Z mają węższą opaskę zewnętrzną (0,75 lub 0,50 m). Drogi L i D mają pobocze gruntowe albo krawężnik. Dzięki temu na mapie drogi wyższych klas są wyraźnie szersze.",
+        "en": "Motorways (3.00 m) and expressways (2.50 m) have a hard shoulder; GP, G and Z roads have a narrower outer paved strip (0.75 or 0.50 m). L and D roads have an unpaved verge or a kerb. That is one reason higher classes look clearly wider on the map."
+      },
+      "related": [
+        "edge-line",
+        "carriageway",
+        "road-class"
+      ]
+    },
+    {
+      "id": "median",
+      "level": 2,
+      "term": {
+        "pl": "Pas dzielący",
+        "en": "Median (central reserve)"
+      },
+      "short": {
+        "pl": "Pas między dwiema jezdniami drogi, rozdzielający przeciwne kierunki ruchu.",
+        "en": "The strip between the two carriageways of a road, separating opposite directions."
+      },
+      "long": {
+        "pl": "Drogi dwujezdniowe mają pas dzielący: autostrady, drogi ekspresowe i GP zawsze, a G, Z i L gdy w każdym kierunku są co najmniej dwa pasy. Pas dzielący nie pozwala skręcić w lewo w dowolnym miejscu ani wjechać na przeciwny pas, więc droga jest bezpieczniejsza i bardziej przepustowa.",
+        "en": "Dual carriageways have a median: motorways, expressways and GP roads always, G, Z and L roads when each direction has at least two lanes. A median stops drivers turning left anywhere or drifting into oncoming traffic, so the road is safer and carries more traffic."
+      },
+      "related": [
+        "dual-carriageway",
+        "carriageway",
+        "road-class"
+      ]
+    },
+    {
+      "id": "dual-carriageway",
+      "level": 2,
+      "term": {
+        "pl": "Droga dwujezdniowa",
+        "en": "Dual carriageway"
+      },
+      "short": {
+        "pl": "Droga z dwiema jezdniami, po jednej dla każdego kierunku, rozdzielonymi pasem dzielącym.",
+        "en": "A road with two carriageways, one for each direction, separated by a median."
+      },
+      "long": {
+        "pl": "W polskich przepisach przekrój zapisuje się jako n/m: liczba jezdni / liczba pasów na jezdni, np. 2/2 to droga dwujezdniowa z dwoma pasami w każdym kierunku. Autostrady i drogi ekspresowe są zawsze dwujezdniowe.",
+        "en": "Polish rules write a cross-section as n/m: number of carriageways / lanes per carriageway, e.g. 2/2 is a dual carriageway with two lanes each way. Motorways and expressways are always dual carriageways."
+      },
+      "related": [
+        "median",
+        "carriageway",
+        "lane"
+      ]
+    },
+    {
+      "id": "give-way-line",
+      "level": 1,
+      "term": {
+        "pl": "Linia warunkowego zatrzymania (P-13)",
+        "en": "Give-way line"
+      },
+      "short": {
+        "pl": "Rząd trójkątów (\"zębów rekina\") na wlocie drogi podporządkowanej: tu ustępujesz pierwszeństwa.",
+        "en": "A row of triangles (\"shark's teeth\") across a minor road's entry: here you give way."
+      },
+      "long": {
+        "pl": "Trójkąty mają podstawę 0,50 m i wysokość 0,70 m, co 0,25 m, a ich wierzchołki wskazują nadjeżdżającego kierowcę. Linię stosuje się razem ze znakiem A-7 \"ustąp pierwszeństwa\". Droga z pierwszeństwem ma przez skrzyżowanie linie prowadzące (P-1d, P-1e) i przerywaną linię krawędziową (P-7a).",
+        "en": "The triangles have a 0.50 m base and 0.70 m height, 0.25 m apart, pointing at the approaching driver. The line goes with the A-7 give-way sign. The priority road keeps guiding lines through the junction (P-1d, P-1e) and a dashed edge line (P-7a)."
+      },
+      "related": [
+        "t-junction",
+        "road-marking",
+        "road-hierarchy"
+      ]
+    },
+    {
+      "id": "lane-drop-line",
+      "level": 2,
+      "term": {
+        "pl": "Linia wydzielająca (P-1c)",
+        "en": "Lane-drop line"
+      },
+      "short": {
+        "pl": "Gęsta, szeroka linia przerywana obok pasa, który się zaczyna albo kończy.",
+        "en": "A wide, closely dashed line next to a lane that starts or ends."
+      },
+      "long": {
+        "pl": "Ma 0,24 m szerokości, kreski i przerwy po 2 m i co najmniej 50 m długości. Oddziela pasy włączania, wyłączania i zanikające: kierowca widzi, że jego pas się skończy i trzeba zmienić pas (przy włączaniu: na suwak).",
+        "en": "It is 0.24 m wide with 2 m dashes and gaps and at least 50 m long. It marks entry, exit and ending lanes: drivers see that their lane will end and they must change lanes (when merging, take turns)."
+      },
+      "related": [
+        "lane-line",
+        "lane-taper",
+        "lane"
+      ]
+    },
+    {
+      "id": "snapping",
+      "level": 1,
+      "term": {
+        "pl": "Przyciąganie",
+        "en": "Snapping"
+      },
+      "short": {
+        "pl": "Rysowany punkt sam trafia na koniec drogi, oś pasa, krok kąta albo siatkę.",
+        "en": "The point you draw jumps to a road end, a lane centre, an angle step or a grid."
+      },
+      "long": {
+        "pl": "Dzięki przyciąganiu drogi łączą się dokładnie i biegną pod równymi kątami, jak w programach do projektowania dróg. Każdy rodzaj przyciągania można włączyć albo wyłączyć; przytrzymany Alt wyłącza je na chwilę.",
+        "en": "Snapping makes roads join exactly and run at clean angles, as in road design software. Each kind can be switched on or off; holding Alt turns it off for a moment."
+      },
+      "related": [
+        "lane",
+        "road-marking"
+      ]
+    },
+    {
+      "id": "bifurcation",
+      "level": 2,
+      "term": {
+        "pl": "Rozwidlenie (rozdzielenie jezdni)",
+        "en": "Bifurcation (diverge)"
+      },
+      "short": {
+        "pl": "Miejsce, w którym jedna jezdnia rozdziela się na dwie, a każda zabiera część pasów.",
+        "en": "A place where one carriageway splits into two, each taking some of the lanes."
+      },
+      "long": {
+        "pl": "Każde odgałęzienie przejmuje swoje pasy bez zwężania całej jezdni. Między odgałęzieniami zaczyna się powierzchnia wyłączona z ruchu (P-21), a dalej wysepka z krawężnikiem. Typowe na węzłach i przy łącznicach.",
+        "en": "Each branch takes over its own lanes without narrowing the whole carriageway. Between the branches an area closed to traffic (a gore) starts, then a kerbed island. Typical at interchanges and ramps."
+      },
+      "related": [
+        "merge",
+        "gore",
+        "ramp",
+        "interchange",
+        "carriageway"
+      ]
+    },
+    {
+      "id": "merge",
+      "level": 2,
+      "term": {
+        "pl": "Połączenie jezdni (włączenie)",
+        "en": "Merge"
+      },
+      "short": {
+        "pl": "Miejsce, w którym dwie jezdnie łączą się w jedną, a ich pasy biegną dalej obok siebie.",
+        "en": "A place where two carriageways join into one and their lanes carry on side by side."
+      },
+      "long": {
+        "pl": "To odwrotność rozwidlenia: powierzchnia wyłączona z ruchu kończy się ostrzem tam, gdzie jezdnie się stykają. Jeśli za połączeniem jest mniej pasów, jeden pas zanika (linia P-1c i zwężenie).",
+        "en": "It is the reverse of a bifurcation: the gore ends in a point where the carriageways meet. If fewer lanes continue after the merge, a lane ends (lane-drop line and taper)."
+      },
+      "related": [
+        "bifurcation",
+        "gore",
+        "lane-drop-line",
+        "lane-taper"
+      ]
+    },
+    {
+      "id": "gore",
+      "level": 2,
+      "term": {
+        "pl": "Powierzchnia wyłączona z ruchu (P-21)",
+        "en": "Gore (excluded area)"
+      },
+      "short": {
+        "pl": "Zakreskowany klin między rozchodzącymi się albo zbiegającymi się jezdniami, po którym nie wolno jeździć.",
+        "en": "The hatched wedge between carriageways that part or meet; driving on it is not allowed."
+      },
+      "long": {
+        "pl": "W Polsce oznacza się go znakiem P-21: obwódka P-7b i ukośne pasy pod kątem 1:3 (P-21a: pasy 0,24 m co 0,39 m; P-21b: 0,60 m co 0,98 m). Gdy ruch jedzie po obu stronach w tym samym kierunku, pasy tworzą jodełkę skierowaną ostrzem do nadjeżdżających. W USA (MUTCD) to białe linie kanalizujące z jodełką (chevron). Dalej klin zwykle przechodzi w wysepkę z krawężnikiem i zaokrąglonym czołem.",
+        "en": "In Poland it is marked with P-21: a P-7b border and diagonal stripes at 1:3 (P-21a: 0.24 m stripes every 0.39 m; P-21b: 0.60 m every 0.98 m). Where traffic passes on both sides in the same direction, the stripes form chevrons pointing at oncoming drivers. In the US (MUTCD) it is white channelizing lines with chevrons. Further on the wedge usually becomes a kerbed island with a rounded nose."
+      },
+      "related": [
+        "bifurcation",
+        "merge",
+        "road-marking",
+        "median"
       ]
     }
   ]

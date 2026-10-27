@@ -34,6 +34,12 @@ body,
   gap: 10px;
 }
 
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .wordmark {
   color: var(--text-muted);
   font-size: 14px;
@@ -1057,4 +1063,199 @@ input:focus-visible {
 
 .error-boundary {
   margin: 48px auto;
+}
+
+/* Sandbox tools (top left of the map) */
+.sandbox-panel {
+  position: absolute;
+  z-index: 10;
+  top: 12px;
+  left: 12px;
+  width: 300px;
+  max-height: calc(100% - 24px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.08);
+  font-size: 13px;
+}
+
+.sandbox-panel h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.sandbox-panel h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sandbox-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.sandbox-tools button,
+.snap-toggles button {
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sandbox-tools button.active,
+.snap-toggles button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.sandbox-hint {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Snapping switches: small toggle buttons in a row. */
+.snap-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.snap-toggles button {
+  padding: 3px 8px;
+}
+
+/* Next to the pointer while drawing: length, direction, what it snapped to, problems. */
+.cursor-label {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Never colour alone: a problem line also gets a warning sign and bold text. */
+.cursor-label .problem {
+  color: var(--problem);
+  font-weight: 600;
+}
+
+.cursor-label .problem::before {
+  content: "\26A0\FE0E  ";
+}
+
+/* A gentle note (never blocking), e.g. more lanes than the class allows. */
+.sandbox-note {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  line-height: 1.4;
+  font-size: 12px;
+}
+
+.sandbox-fields {
+  display: grid;
+  gap: 6px;
+}
+
+.sandbox-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sandbox-field select,
+.sandbox-field input {
+  font: inherit;
+  font-size: 12px;
+  max-width: 170px;
+  padding: 3px 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sandbox-field input {
+  width: 64px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button {
+  font: inherit;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sandbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.sandbox-selected {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.sandbox-selected header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sandbox-selected .sub {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+.text-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }

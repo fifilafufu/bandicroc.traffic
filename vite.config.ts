@@ -2,11 +2,12 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { coreBridge } from "./scripts/vite-core-bridge.ts";
 
 // Tauri expects a fixed dev-server port and the built UI in ../dist relative to src-tauri.
 export default defineConfig({
   root: "ui",
-  plugins: [react()],
+  plugins: [react(), coreBridge()],
   clearScreen: false,
   server: {
     port: 1420,

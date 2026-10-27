@@ -157,6 +157,7 @@ pub fn build(
             class_source: seg.info.source,
             upgrade: seg.info.upgrade,
             ramp: seg.info.ramp,
+            roundabout: matches!(tag("junction"), Some("roundabout" | "circular")),
             layer: seg.info.layer,
             area,
             length_m: length_m as f32,
@@ -384,18 +385,18 @@ fn apply_route_continuity(data: &RawData, profile: &Profile, classes: &mut [Opti
     }
 }
 
-/// Vertical level: the `layer` tag, else 1 for bridges and −1 for tunnels.
+/// Vertical level for drawing: bridges above ground (their `layer`, at least 1), tunnels below
+/// (their `layer`, at most −1), everything else on the ground. A `layer` tag alone does not lift a
+/// road (mappers use it for ordering, e.g. a street under a railway), and a road through a
+/// building passage (`tunnel=building_passage`) or under a roof (`covered`) is at street level.
 fn layer(tags: &HashMap<String, String>) -> i8 {
-    if let Some(l) = tags.get("layer").and_then(|v| v.trim().parse::<i8>().ok()) {
-        return l.clamp(-5, 5);
-    }
-    let set = |k: &str| tags.get(k).is_some_and(|v| v != "no");
-    if set("bridge") {
-        1
-    } else if set("tunnel") {
-        -1
-    } else {
-        0
+    let bridge = tags.get("bridge").is_some_and(|v| v != "no");
+    let tunnel = tags.get("tunnel").is_some_and(|v| v != "no" && v != "building_passage");
+    let tagged = tags.get("layer").and_then(|v| v.trim().parse::<i8>().ok());
+    match (bridge, tunnel) {
+        (true, _) => tagged.unwrap_or(1).clamp(1, 5),
+        (false, true) => tagged.unwrap_or(-1).clamp(-5, -1),
+        (false, false) => 0,
     }
 }
 

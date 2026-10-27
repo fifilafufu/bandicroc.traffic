@@ -258,6 +258,21 @@ mod errors {
     }
 
     #[test]
+    fn drawing_values_must_be_positive_and_marking_colours_known() {
+        let e = broken(|v| v["drawing"]["markings"]["lines"]["laneShort"]["gapM"] = serde_json::json!(0));
+        assert_eq!((e.key(), e.field()), ("profile.error.notPositive", Some("drawing.markings.lines.laneShort.gapM")));
+        let e = broken(|v| v["roadClasses"][6]["display"]["crossSection"]["medianM"] = serde_json::json!(-1));
+        assert_eq!(
+            (e.key(), e.field()),
+            ("profile.error.negative", Some("roadClasses[6].display.crossSection.medianM"))
+        );
+        let e = broken(|v| v["roadClasses"][0]["display"]["maxLanesPerDirection"] = serde_json::json!(1));
+        assert_eq!(e.key(), "profile.error.maxLanes");
+        let e = broken(|v| v["drawing"]["markings"]["colors"]["centre"] = serde_json::json!("red"));
+        assert_eq!(e.field(), Some("drawing.markings.colors.centre"));
+    }
+
+    #[test]
     fn a_rule_needs_exactly_one_way_to_pick_a_class() {
         let e = broken(|v| v["osmClassification"]["rules"][3]["classFromCategory"] = serde_json::json!(true));
         assert_eq!(e.key(), "profile.error.ruleNeedsOneClassSource");

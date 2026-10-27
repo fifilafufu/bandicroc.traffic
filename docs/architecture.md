@@ -66,6 +66,10 @@ crates/
   tm-core/      façade: Scenario → run pipeline → Results; warm-start, incremental recalc
   tm-msg/       translatable messages (key + typed params: num / text / key), used by every crate
   tm-jobs/      background job runner: worker thread, progress events, cancellation, panic → message
+  tm-roads/     clean road system (D36): road model (centrelines of lines and arcs, lanes, class, level),
+                Sandbox edits (stateless: model + edit → model), generated surfaces, junctions, markings,
+                bridge lift and geometry checks; mesh format BCR5 shared with the map layers
+  tm-roadgfx/   road graphics from raw OSM geometry (paused by D36, replaced in C4)
 src-tauri/      Tauri app: commands, job queue, IPC
 ui/             React + MapLibre + deck.gl front end
 data/

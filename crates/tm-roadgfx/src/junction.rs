@@ -19,10 +19,13 @@ const STRAIGHT_RAD: f64 = 175.0 * std::f64::consts::PI / 180.0;
 /// A leg corner may be this far from its road's drawn kerb.
 const CORNER_TOLERANCE_M: f64 = 0.35;
 
-/// A road leaving a junction.
+/// A road leaving a junction: a stroke seen from the junction node at distance `at` along it,
+/// going towards larger distances (`sign` = 1) or smaller ones (−1). A road passing through the
+/// junction gives two legs, a road ending there one.
 pub(crate) struct Leg {
     pub stroke: usize,
-    pub at_end: bool,
+    pub at: f64,
+    pub sign: f64,
     /// Its end point (the junction node) and direction away from the junction.
     pub origin: V2,
     pub dir: V2,
@@ -37,32 +40,35 @@ pub(crate) struct Leg {
 }
 
 impl Leg {
-    /// A leg from one end of a stroke. `limit_m` is the most the leg may be cut back.
+    /// A leg of a stroke from distance `at` in direction `sign`. `limit_m` is the most the leg
+    /// may be cut back.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         sh: &Shaped,
         stroke: usize,
-        at_end: bool,
+        at: f64,
+        sign: f64,
         class: u8,
         layer: i8,
         edge: u32,
         kerb_m: f64,
         limit_m: f64,
     ) -> Self {
-        let length = sh.length();
-        let from_end = |d: f64| if at_end { length - d } else { d };
-        let origin = sh.section_at(from_end(0.0)).0;
-        let hw = sh.section_at(from_end(0.0)).2;
+        let room = if sign > 0.0 { sh.length() - at } else { at };
+        let (origin, _, hw) = sh.section_at(at);
         // Direction over a few road widths, which ignores small kinks at the node.
-        let reach = (4.0 * hw).max(6.0).min(0.45 * length);
-        let dir = (sh.section_at(from_end(reach)).0 - origin).norm();
-        let dir = if dir.len() > 0.5 { dir } else { sh.end_direction(at_end) };
-        // How far the road stays on that straight line.
+        let reach = (4.0 * hw).max(6.0).min(0.45 * room);
+        let dir = (sh.section_at(at + sign * reach).0 - origin).norm();
+        let dir = if dir.len() > 0.5 { dir } else { sh.section_at(at).1 * sign };
+        // How far the road stays on that straight line: the points after `at` in its direction.
         let tolerance = (0.1 * hw).clamp(0.1, 0.3);
-        let n = sh.pts.len();
+        let ahead: Box<dyn Iterator<Item = usize>> = if sign > 0.0 {
+            Box::new(sh.s.partition_point(|&x| x <= at + 1e-6)..sh.pts.len())
+        } else {
+            Box::new((0..sh.s.partition_point(|&x| x < at - 1e-6)).rev())
+        };
         let mut straight = 0.0f64;
-        for k in 1..n {
-            let idx = if at_end { n - 1 - k } else { k };
+        for idx in ahead {
             let v = sh.pts[idx] - origin;
             let along = v.dot(dir);
             if v.cross(dir).abs() > tolerance || along < straight - 1e-6 {
@@ -73,7 +79,19 @@ impl Leg {
                 break;
             }
         }
-        Leg { stroke, at_end, origin, dir, hw, class, layer, edge, kerb_m, max_setback: straight.min(limit_m).max(0.0) }
+        Leg {
+            stroke,
+            at,
+            sign,
+            origin,
+            dir,
+            hw,
+            class,
+            layer,
+            edge,
+            kerb_m,
+            max_setback: straight.min(limit_m).max(0.0),
+        }
     }
 }
 
@@ -102,6 +120,9 @@ pub(crate) struct JunctionResult {
     pub fill: Fill,
     pub fallback: bool,
     pub issue: Option<JunctionIssue>,
+    /// Per leg: stroke, `at`, `sign` and how far the junction reaches along it (at least across
+    /// the widest other road); markings stop there.
+    pub reach: Vec<(usize, f64, f64, f64)>,
 }
 
 #[derive(Clone)]
@@ -135,6 +156,15 @@ pub(crate) fn junction_shape(shaped: &[Shaped], mut legs: Vec<Leg>, centre: V2) 
         outline = build_outline(shaped, &legs, &vec![0.0; legs.len()], false);
         problem = check(shaped, &legs, centre, &outline);
     }
+    let reach = legs
+        .iter()
+        .zip(&setbacks)
+        .map(|(l, &cut)| {
+            let other = |o: &&Leg| o.stroke != l.stroke || o.sign != l.sign || (o.at - l.at).abs() > 1e-6;
+            let widest_other = legs.iter().filter(other).map(|o| o.hw).fold(0.0, f64::max);
+            (l.stroke, l.at, l.sign, if fallback { widest_other } else { cut.max(widest_other) })
+        })
+        .collect();
     let issue = problem.map(|problem| JunctionIssue { centre, edge, problem, after_fallback: fallback });
 
     let outward = ring_outward(&outline);
@@ -143,17 +173,30 @@ pub(crate) fn junction_shape(shaped: &[Shaped], mut legs: Vec<Leg>, centre: V2) 
     let mut all_outward = vec![V2::default()];
     all_outward.extend(outward);
     let count = vertices.len() as u32;
+    // The junction is on the level closest to the ground among its roads: where a bridge lands it
+    // is on the road below (the deck is drawn over it, so it never gets a bridge outline or casts a
+    // shadow), and where a tunnel comes up it is on the street (never faded like the tunnel).
+    let (low, high) = legs.iter().fold((i8::MAX, i8::MIN), |(lo, hi), l| (lo.min(l.layer), hi.max(l.layer)));
+    let level = if low > 0 {
+        low
+    } else if high < 0 {
+        high
+    } else {
+        0
+    };
     let fill = Fill {
-        level: legs.iter().map(|l| l.layer).max().unwrap_or(0),
+        level,
         class: legs.iter().map(|l| l.class).min().unwrap_or(0),
         kind: FillKind::Junction,
         edge,
         line_outward: vec![V2::default(); vertices.len()],
+        // A junction above ground has all its roads on the bridge.
+        lift: vec![if level > 0 { 1.0 } else { 0.0 }; vertices.len()],
         vertices,
         outward: all_outward,
         triangles: (1..count).map(|k| [0, k, if k + 1 < count { k + 1 } else { 1 }]).collect(),
     };
-    JunctionResult { fill, fallback, issue }
+    JunctionResult { fill, fallback, issue, reach }
 }
 
 /// How far each leg must be cut back for a rounded corner to each neighbour, within its limits.
@@ -202,8 +245,8 @@ fn build_outline(shaped: &[Shaped], legs: &[Leg], setbacks: &[f64], rounded: boo
         .zip(setbacks)
         .map(|(leg, &cut)| {
             let sh = &shaped[leg.stroke];
-            let (c, d, hw) = sh.section_at(if leg.at_end { sh.length() - cut } else { cut });
-            let dir = if leg.at_end { -d } else { d };
+            let (c, d, hw) = sh.section_at(leg.at + leg.sign * cut);
+            let dir = d * leg.sign;
             (c - dir.left() * hw, c + dir.left() * hw, dir)
         })
         .collect();
@@ -245,7 +288,7 @@ fn kerb_curve(left: V2, dir_i: V2, right_j: V2, dir_j: V2) -> Option<Vec<V2>> {
 fn check(shaped: &[Shaped], legs: &[Leg], centre: V2, o: &Outline) -> Option<JunctionProblem> {
     for (leg, &(r, l)) in legs.iter().zip(&o.corners) {
         for k in [r, l] {
-            let off = (kerb_distance(&shaped[leg.stroke], leg.at_end, o.ring[k], leg.max_setback + 20.0)).abs();
+            let off = (kerb_distance(&shaped[leg.stroke], leg, o.ring[k], leg.max_setback + 20.0)).abs();
             if off > CORNER_TOLERANCE_M {
                 return Some(JunctionProblem::CornerOffRoad(off));
             }
@@ -272,7 +315,7 @@ fn check(shaped: &[Shaped], legs: &[Leg], centre: V2, o: &Outline) -> Option<Jun
         if area < -1.0 {
             let probes = [(centre + a + b) * (1.0 / 3.0), a.lerp(b, 0.5), centre.lerp(a, 0.5), centre.lerp(b, 0.5)];
             let inside = |p: V2| {
-                legs.iter().any(|leg| kerb_distance(&shaped[leg.stroke], leg.at_end, p, leg.max_setback + 40.0) <= 0.3)
+                legs.iter().any(|leg| kerb_distance(&shaped[leg.stroke], leg, p, leg.max_setback + 40.0) <= 0.3)
             };
             if !probes.iter().all(|&p| inside(p)) {
                 folded += -area;
@@ -282,16 +325,15 @@ fn check(shaped: &[Shaped], legs: &[Leg], centre: V2, o: &Outline) -> Option<Jun
     (folded > 2.0).then_some(JunctionProblem::Folded(folded))
 }
 
-/// Signed distance from a point to a road's kerb near one end of its stroke: negative inside the
-/// road surface, positive outside. Only the first `within` metres of the road are considered.
-fn kerb_distance(sh: &Shaped, at_end: bool, p: V2, within: f64) -> f64 {
+/// Signed distance from a point to a road's kerb along one leg: negative inside the road
+/// surface, positive outside. Only the first `within` metres of the leg are considered.
+fn kerb_distance(sh: &Shaped, leg: &Leg, p: V2, within: f64) -> f64 {
     let n = sh.pts.len();
-    let length = sh.length();
+    let (lo, hi) = if leg.sign > 0.0 { (leg.at, leg.at + within) } else { (leg.at - within, leg.at) };
     let mut best = f64::INFINITY;
     for k in 0..n - 1 {
         let (s0, s1) = (sh.s[k], sh.s[k + 1]);
-        let near_end = if at_end { s1 >= length - within } else { s0 <= within };
-        if !near_end {
+        if s1 < lo - 1e-6 || s0 > hi + 1e-6 {
             continue;
         }
         let (a, b) = (sh.pts[k], sh.pts[k + 1]);
@@ -332,9 +374,10 @@ fn ring_outward(o: &Outline) -> Vec<V2> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::stroke::{build_strokes, node_ends};
+    use crate::ring::Rings;
+    use crate::stroke::{build_strokes, node_ends, through_pairs};
     use crate::tests::{G, L, network, styles, way};
-    use crate::{ClassStyle, Projection, shape};
+    use crate::{Projection, shape};
 
     /// A T-junction at the origin: main road east–west, side road south. Returns the shaped
     /// strokes and the junction's legs.
@@ -342,25 +385,36 @@ mod tests {
         let nodes = [(0.0, 0.0), (100.0, 0.0), (-100.0, 0.0), (0.0, -100.0)];
         let net = network(&nodes, vec![way(0, 1, G), way(2, 0, G), way(0, 3, L)]);
         let projection = Projection::new([16.9, 52.4]);
-        let st = styles();
-        let style = |c: u8| st.get(c as usize).copied().unwrap_or(ClassStyle::FALLBACK);
+        let style = styles();
         let usable = vec![true; net.edges.len()];
         let ends = node_ends(&net, &usable);
-        let shaped: Vec<Shaped> =
-            build_strokes(&net, &usable, &ends).iter().filter_map(|s| shape(s, &net, &projection, &style)).collect();
+        let pairs = through_pairs(&net, &usable, &ends, &projection, &|_| false);
+        let rings = Rings::default();
+        let shaped: Vec<Shaped> = build_strokes(&net, &usable, &ends, &pairs)
+            .iter()
+            .filter_map(|s| shape(s, &net, &projection, &style, &rings, &rings.node_pos, &|_| false))
+            .collect();
         let mut legs = Vec::new();
         for (i, sh) in shaped.iter().enumerate() {
-            for at_end in [false, true] {
-                if (sh.section_at(if at_end { sh.length() } else { 0.0 }).0).len() < 1e-6 {
+            // Every point of the stroke at the junction node: an end (one leg) or a pass (two).
+            let n = sh.pts.len();
+            let at_node = (0..n).filter(|&k| sh.pts[k].len() < 1e-6);
+            for (k, sign) in at_node.flat_map(|k| [(k, 1.0), (k, -1.0)]) {
+                if (k == 0 && sign < 0.0) || (k == n - 1 && sign > 0.0) {
+                    continue;
+                }
+                let at = sh.s[k];
+                {
                     let run = sh.runs[0];
                     legs.push(Leg::new(
                         sh,
                         i,
-                        at_end,
+                        at,
+                        sign,
                         run.class,
                         run.layer,
                         run.edge,
-                        style(run.class).kerb_radius_m,
+                        style.class(run.class).kerb_radius_m,
                         45.0,
                     ));
                 }

@@ -7,8 +7,20 @@
 //! such as the island inside a slip lane, are bounded by longer roads and stay islands.
 
 use crate::geom::{V2, triangulate};
-use crate::{Fill, FillKind, Shaped};
+use crate::{Fill, FillKind};
 use std::collections::HashMap;
+
+/// A short road piece between two junction nodes (part of a stroke, or a whole one).
+pub(crate) struct ShortLink {
+    pub from: u32,
+    pub to: u32,
+    /// Its drawn centreline from `from` to `to`.
+    pub pts: Vec<V2>,
+    pub hw: f64,
+    pub class: u8,
+    pub layer: i8,
+    pub edge: u32,
+}
 
 /// Faces larger than this are real islands, not the middle of a junction.
 const MAX_FACE_AREA_M2: f64 = 1200.0;
@@ -19,19 +31,27 @@ const MAX_FACE_DEPTH: f64 = 1.5;
 /// One direction of a short road: from its start node to its end node, or back.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Half {
-    stroke: usize,
+    link: usize,
     reversed: bool,
 }
 
-pub(crate) fn enclosed_faces(shaped: &[Shaped], links: &[usize]) -> Vec<Fill> {
-    let from = |h: Half| if h.reversed { shaped[h.stroke].end_node } else { shaped[h.stroke].start_node };
-    let to = |h: Half| if h.reversed { shaped[h.stroke].start_node } else { shaped[h.stroke].end_node };
+pub(crate) fn enclosed_faces(links: &[ShortLink]) -> Vec<Fill> {
+    let from = |h: Half| if h.reversed { links[h.link].to } else { links[h.link].from };
+    let to = |h: Half| if h.reversed { links[h.link].from } else { links[h.link].to };
+    // Direction away from the start of a half, over its first half metre or more.
+    let direction = |h: Half| {
+        let pts = &links[h.link].pts;
+        let ordered: Vec<V2> = if h.reversed { pts.iter().rev().copied().collect() } else { pts.clone() };
+        let origin = ordered[0];
+        let far = ordered.iter().copied().find(|p| (*p - origin).len() >= 0.5).unwrap_or(ordered[ordered.len() - 1]);
+        (far - origin).norm()
+    };
     // Outgoing halves at each node, counter-clockwise by direction.
     let mut out: HashMap<u32, Vec<(f64, Half)>> = HashMap::new();
-    for &i in links {
+    for i in 0..links.len() {
         for reversed in [false, true] {
-            let h = Half { stroke: i, reversed };
-            let d = shaped[i].end_direction(reversed);
+            let h = Half { link: i, reversed };
+            let d = direction(h);
             out.entry(from(h)).or_default().push((d.y.atan2(d.x), h));
         }
     }
@@ -42,7 +62,7 @@ pub(crate) fn enclosed_faces(shaped: &[Shaped], links: &[usize]) -> Vec<Fill> {
     // which keeps the face on the left.
     let next = |h: Half| -> Option<Half> {
         let list = out.get(&to(h))?;
-        let back = Half { stroke: h.stroke, reversed: !h.reversed };
+        let back = Half { link: h.link, reversed: !h.reversed };
         let k = list.iter().position(|&(_, x)| x == back)?;
         Some(list[(k + list.len() - 1) % list.len()].1)
     };
@@ -50,7 +70,7 @@ pub(crate) fn enclosed_faces(shaped: &[Shaped], links: &[usize]) -> Vec<Fill> {
     let mut seen = std::collections::HashSet::new();
     let mut faces = Vec::new();
     let mut starts: Vec<Half> = out.values().flatten().map(|&(_, h)| h).collect();
-    starts.sort_by_key(|h| (h.stroke, h.reversed));
+    starts.sort_by_key(|h| (h.link, h.reversed));
     for start in starts {
         if seen.contains(&start) {
             continue;
@@ -74,7 +94,7 @@ pub(crate) fn enclosed_faces(shaped: &[Shaped], links: &[usize]) -> Vec<Fill> {
         }
         let mut ring: Vec<V2> = Vec::new();
         for h in &walk {
-            let pts = &shaped[h.stroke].pts;
+            let pts = &links[h.link].pts;
             let ordered: Box<dyn Iterator<Item = &V2>> =
                 if h.reversed { Box::new(pts.iter().rev()) } else { Box::new(pts.iter()) };
             ring.extend(ordered.take(pts.len() - 1));
@@ -84,13 +104,13 @@ pub(crate) fn enclosed_faces(shaped: &[Shaped], links: &[usize]) -> Vec<Fill> {
             continue; // the outside of a group of short roads, or a real island
         }
         let perimeter: f64 = (0..ring.len()).map(|k| (ring[(k + 1) % ring.len()] - ring[k]).len()).sum();
-        let half_width = walk.iter().map(|h| shaped[h.stroke].hw[0]).sum::<f64>() / walk.len() as f64;
+        let half_width = walk.iter().map(|h| links[h.link].hw).sum::<f64>() / walk.len() as f64;
         if area / perimeter > MAX_FACE_DEPTH * half_width {
             continue; // a traffic island between narrow roads
         }
         let triangles = triangulate(&ring);
-        let first = shaped[walk[0].stroke].runs[0];
-        let class = walk.iter().map(|h| shaped[h.stroke].runs[0].class).min().unwrap_or(first.class);
+        let first = &links[walk[0].link];
+        let class = walk.iter().map(|h| links[h.link].class).min().unwrap_or(first.class);
         let n = ring.len();
         faces.push(Fill {
             level: first.layer,
@@ -99,6 +119,7 @@ pub(crate) fn enclosed_faces(shaped: &[Shaped], links: &[usize]) -> Vec<Fill> {
             edge: Some(first.edge),
             outward: vec![V2::default(); n],
             line_outward: vec![V2::default(); n],
+            lift: vec![if first.layer > 0 { 1.0 } else { 0.0 }; n],
             vertices: ring,
             triangles,
         });

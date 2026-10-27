@@ -11,7 +11,7 @@ pub use basemap::{BaseMap, City, CoverArea, LandCover, WaterLine, WaterLineKind}
 use serde::{Deserialize, Serialize};
 
 /// Bump when the layout changes, so old caches are rebuilt instead of misread.
-pub const NETWORK_FORMAT_VERSION: u32 = 4;
+pub const NETWORK_FORMAT_VERSION: u32 = 6;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Network {
@@ -94,6 +94,8 @@ pub struct Edge {
     pub class_source: ClassSource,
     pub upgrade: ClassUpgrade,
     pub ramp: bool,
+    /// Part of a roundabout ring (`junction=roundabout` or `circular`); drawn as a fitted ring.
+    pub roundabout: bool,
     /// Vertical level from OSM (`layer`, or bridge = 1, tunnel = −1); drawn from low to high.
     pub layer: i8,
     pub area: Area,

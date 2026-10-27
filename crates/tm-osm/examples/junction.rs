@@ -3,7 +3,7 @@
 //! `cargo run -p tm-osm --release --example junction -- osm/Poznan.osm.pbf 245676632`
 
 use tm_osm::{NoProgress, build, read_pbf};
-use tm_roadgfx::{ClassStyle, FillKind, V2};
+use tm_roadgfx::{FillKind, Style, V2};
 
 const RADIUS_M: f64 = 220.0;
 
@@ -14,7 +14,7 @@ fn main() {
     let profile = tm_profile::load(tm_profile::BUILT_IN_PL, "pl.json").expect("profile");
     let raw = read_pbf(std::path::Path::new(&path), &NoProgress).expect("read");
     let (n, _) = build(&raw, &profile, &path, &NoProgress).expect("build");
-    let mesh = tm_roadgfx::build(&n, &ClassStyle::from_profile(&profile, &n.class_keys));
+    let mesh = tm_roadgfx::build(&n, &Style::from_profile(&profile, &n.class_keys));
     let p = mesh.projection;
     let nodes: Vec<u32> = n.edges.iter().filter(|e| e.osm_way == way).flat_map(|e| [e.from, e.to]).collect();
     let Some(&first) = nodes.first() else {

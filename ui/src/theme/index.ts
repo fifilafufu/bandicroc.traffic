@@ -48,6 +48,7 @@ function cssVariables(theme: Theme): Record<string, string> {
     "--text": ui.text,
     "--text-muted": ui.textMuted,
     "--accent": ui.accent,
+    "--problem": ui.problem,
   };
   const data = resolveColors(getColorSettings(), theme);
   for (const category of Object.keys(COLOR_CATEGORIES) as FixedColorCategory[]) {

@@ -20,6 +20,9 @@ opt-level = 2
 [profile.dev.package.tm-osm]
 opt-level = 2
 
+[profile.dev.package.tm-roads]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

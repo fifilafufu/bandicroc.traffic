@@ -1,0 +1,13 @@
+[package]
+name = "tm-roads"
+description = "The clean road system: roads as centrelines with lanes, class and level, edited in the Sandbox, and the road surfaces, junctions, markings and bridges generated from them."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tm-msg = { path = "../tm-msg" }
+tm-profile = { path = "../tm-profile" }

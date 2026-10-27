@@ -17,6 +17,9 @@ import { JobStatus } from "./jobs/JobStatus";
 import { MapView } from "./map/MapView";
 import { RoadInfo } from "./map/RoadInfo";
 import { chooseAndImport, useNetwork } from "./network/store";
+import { SandboxPanel } from "./sandbox/SandboxPanel";
+import { setSandboxActive, useSandbox } from "./sandbox/store";
+import { SegmentedControl } from "./SegmentedControl";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -28,6 +31,7 @@ export function App() {
   const closeProfile = useCallback(() => setProfileOpen(false), []);
   const profileState = useProfileState();
   const network = useNetwork();
+  const sandbox = useSandbox();
 
   useEffect(() => {
     invoke<Message>("core_info")
@@ -38,9 +42,20 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="wordmark">{PRODUCT_NAME}</span>
+        <div className="topbar-left">
+          <span className="wordmark">{PRODUCT_NAME}</span>
+          <SegmentedControl
+            label={t("mode.label")}
+            options={[
+              { value: "city", label: t("mode.city"), title: t("mode.cityTitle") },
+              { value: "sandbox", label: t("mode.sandbox"), title: t("mode.sandboxTitle") },
+            ]}
+            value={sandbox.active ? "sandbox" : "city"}
+            onChange={(v) => setSandboxActive(v === "sandbox")}
+          />
+        </div>
         <div className="topbar-controls">
-          {network.info && (
+          {!sandbox.active && network.info && (
             <button type="button" className="text-button" title={t("import.openTitle")} onClick={() => void chooseAndImport()}>
               {t("import.openShort", { file: network.info.fileName })}
             </button>
@@ -72,7 +87,8 @@ export function App() {
 
       <main className="content">
         <MapView />
-        {!network.info && (
+        {sandbox.active && <SandboxPanel />}
+        {!sandbox.active && !network.info && (
           <section className="card welcome-card">
             <h1>{t("welcome.title")}</h1>
             <p>{t("welcome.body")}</p>
@@ -89,7 +105,7 @@ export function App() {
             {import.meta.env.DEV && <JobDemo />}
           </section>
         )}
-        <RoadInfo />
+        {!sandbox.active && <RoadInfo />}
       </main>
 
       <footer className="statusbar">

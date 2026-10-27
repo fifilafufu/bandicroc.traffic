@@ -55,7 +55,7 @@
       "resetAll": "Przywróć wszystkie kolory z zestawu",
       "roadClassHint": "Używane w uproszczonym widoku całego miasta. Szarości różnią się jasnością i grubością linii, więc są czytelne przy każdym rodzaju widzenia barw; zestaw kolorów ich nie zmienia.",
       "landscapeHint": "Pastelowe tło pod drogami. Kolory różnią się jasnością, więc są czytelne przy każdym rodzaju widzenia barw; wszystkie zestawy używają tych samych wartości.",
-      "roadSurfaceHint": "Po przybliżeniu wszystkie drogi mają jeden kolor asfaltu i obrys krawężnika; o wielkości drogi świadczy jej szerokość. Kolory klas powyżej są używane w uproszczonym widoku całego miasta. Wszystkie zestawy używają tych samych wartości."
+      "roadSurfaceHint": "Po przybliżeniu każda droga ma jeden kolor asfaltu z obwódką krawężnika, a jej szerokość pokazuje liczbę pasów ruchu. Linie są białe lub żółte zgodnie z profilem kraju (Polska: wszystkie białe; USA: żółte linie środkowe). Kolory klas powyżej służą do uproszczonego widoku całego miasta. Wszystkie zestawy używają tych samych wartości."
     }
   },
   "languageNames": {
@@ -209,7 +209,10 @@
       "los": "Progi PSR",
       "osmSpeeds": "Limity prędkości z OSM",
       "displayColor": "Kolory dróg na mapie",
-      "displayGeometry": "Kształt dróg na mapie"
+      "displayGeometry": "Kształt dróg na mapie",
+      "markings": "Oznakowanie poziome",
+      "crossSection": "Przekrój (pasy, pobocza, pas dzielący)",
+      "laneLimits": "Dopuszczalna liczba pasów w klasie"
     },
     "error": {
       "syntax": "Plik profilu {{file}} ma błąd składni w wierszu {{line}}, kolumna {{column}}.",
@@ -229,7 +232,9 @@
       "notIncreasing": "Progi PSR muszą rosnąć od A do E; popraw pole {{field}} w pliku profilu {{file}}.",
       "unknownSource": "Pole {{field}} w pliku profilu {{file}} odwołuje się do nieznanego źródła „{{source}}”.",
       "badColor": "Kolor w polu {{field}} w pliku profilu {{file}} musi mieć postać #RRGGBB.",
-      "upgradeNotHigher": "Reguła podnoszenia klasy w polu {{field}} w pliku profilu {{file}} musi prowadzić do klasy wyższej niż klasa wyjściowa."
+      "upgradeNotHigher": "Reguła podnoszenia klasy w polu {{field}} w pliku profilu {{file}} musi prowadzić do klasy wyższej niż klasa wyjściowa.",
+      "negative": "Pole {{field}} w pliku profilu {{file}} nie może być ujemne.",
+      "maxLanes": "Największa liczba pasów w jednym kierunku w polu {{field}} (plik profilu {{file}}) musi być co najmniej równa standardowej liczbie pasów klasy, a droga jednokierunkowa musi dopuszczać co najmniej jeden pas."
     }
   },
   "import": {
@@ -305,6 +310,114 @@
   },
   "roadSurface": {
     "asphalt": "asfalt",
-    "kerb": "obrys krawężnika"
+    "kerb": "obrys krawężnika",
+    "markingWhite": "białe oznakowanie poziome",
+    "markingYellow": "żółte oznakowanie poziome"
+  },
+  "mode": {
+    "label": "Tryb",
+    "city": "Miasto",
+    "sandbox": "Piaskownica",
+    "cityTitle": "Zaimportowane miasto",
+    "sandboxTitle": "Rysuj własne drogi na pustej mapie"
+  },
+  "sandbox": {
+    "title": "Piaskownica",
+    "tools": "Narzędzia",
+    "tool": {
+      "select": "Wybierz",
+      "road": "Droga",
+      "curve": "Łuk",
+      "roundabout": "Rondo",
+      "split": "Podziel"
+    },
+    "hint": {
+      "select": "Kliknij drogę, żeby ją zobaczyć i zmienić.",
+      "road": "Kliknij początek, potem koniec. Koniec na drodze łączy się z nią (skrzyżowanie typu T); przecięcie drogi na tym samym poziomie tworzy skrzyżowanie czterowlotowe. Na wolnym końcu drogi wskaż jej pasy, z których ma wychodzić nowa droga: pozostałe pasy zostają wolne dla kolejnej drogi, a droga czysto się rozwidla.",
+      "curve": "Kliknij początek, punkt załamania i koniec: droga biegnie jednym gładkim łukiem.",
+      "roundabout": "Kliknij środek. Drogi na tym samym poziomie przecinające pierścień łączą się z nim.",
+      "split": "Kliknij drogę, żeby podzielić ją na dwie części, potem dodaj pas jednej z nich: droga poszerza się stopniowo.",
+      "cancel": "Esc anuluje."
+    },
+    "newRoad": "Nowa droga",
+    "newRoundabout": "Nowe rondo",
+    "class": "Klasa drogi",
+    "lanesForward": "Pasy w kierunku rysowania",
+    "lanesBackward": "Pasy w przeciwnym kierunku",
+    "fewerLanes": "O jeden pas mniej",
+    "moreLanes": "O jeden pas więcej",
+    "level": "Poziom",
+    "levels": {
+      "-1": "Tunel",
+      "0": "Teren",
+      "1": "Wiadukt"
+    },
+    "ringRadius": "Promień pierścienia (m)",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "undoKey": "Ctrl+Z",
+    "redoKey": "Ctrl+Y",
+    "clear": "Wyczyść wszystko",
+    "selectedRoad": "Wybrana droga",
+    "laneLimit": {
+      "twoWay": "Według przepisów na dwukierunkowej drodze klasy {{class}} liczba pasów w jednym kierunku to najwyżej {{max}}; w piaskownicy możesz mimo to spróbować więcej.",
+      "oneWay": "Według przepisów na jednokierunkowej drodze klasy {{class}} liczba pasów to najwyżej {{max}}; w piaskownicy możesz mimo to spróbować więcej.",
+      "aboutClass": "Czym jest droga klasy {{class}}?",
+      "suggest": "Klasa, która dopuszcza tyle pasów:"
+    },
+    "length": "Długość {{length}} m",
+    "delete": "Usuń",
+    "error": {
+      "tooShort": "Droga musi mieć co najmniej {{min}} m długości.",
+      "unknownRoad": "Droga {{id}} już nie istnieje.",
+      "unknownClass": "Klasy drogi {{class}} nie ma w profilu kraju.",
+      "noLanes": "Droga musi mieć co najmniej jeden pas.",
+      "tooManyLanes": "Najwyżej {{max}} pasów w jednym kierunku.",
+      "level": "Wybierz teren, wiadukt albo tunel.",
+      "roundaboutSize": "Promień pierścienia musi mieć od {{min}} do {{max}} m.",
+      "splitAtEnd": "Kliknij dalej od końców drogi, żeby ją podzielić.",
+      "noPort": "Ten koniec drogi się zmienił; wskaż jego pasy jeszcze raz.",
+      "badSlot": "Tych pasów nie ma na tym końcu drogi; wskaż jego pasy jeszcze raz.",
+      "laneTaken": "Z tych pasów wychodzi już inna droga."
+    },
+    "snap": {
+      "title": "Przyciąganie",
+      "ends": "Końce",
+      "lanes": "Pasy",
+      "angle": "15°",
+      "parallel": "Równolegle",
+      "grid": "Siatka",
+      "help": {
+        "ends": "Przyciągaj do końców dróg i skrzyżowań",
+        "lanes": "Przyciągaj do osi i krawędzi pasów oraz wybieraj pasy na końcu drogi",
+        "angle": "Przyciągaj kierunek co 15°",
+        "parallel": "Przyciągaj równolegle albo prostopadle do pobliskiej drogi",
+        "grid": "Przyciągaj do siatki co 5 m"
+      },
+      "altHint": "Przytrzymaj Alt, żeby na chwilę wyłączyć przyciąganie.",
+      "off": "Przyciąganie wyłączone (Alt)",
+      "kind": {
+        "end": "Koniec drogi albo skrzyżowanie",
+        "laneCentre": "Oś pasa",
+        "laneEdge": "Krawędź pasa",
+        "angle": "Krok kąta",
+        "parallel": "Równolegle",
+        "perpendicular": "Prostopadle",
+        "grid": "Siatka"
+      }
+    },
+    "cursor": {
+      "piece": "{{length}} m · {{bearing}}°",
+      "total": "Cała droga: {{length}} m",
+      "lanes": "Pasy {{first}}–{{last}} z {{of}}"
+    },
+    "problem": {
+      "junction": "Skrzyżowanie miałoby wadliwy kształt.",
+      "gap": "Drogi nie połączyłyby się czysto (przerwa w nawierzchni).",
+      "fold": "Droga skręca zbyt ostro jak na swoją szerokość.",
+      "shape": "Kształt drogi byłby wadliwy.",
+      "markings": "Oznakowanie wychodziłoby poza jezdnię.",
+      "overlap": "Odgałęzienia nachodziłyby na siebie."
+    }
   }
 }

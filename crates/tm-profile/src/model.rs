@@ -30,6 +30,8 @@ pub struct Profile {
     pub osm_classification: OsmClassification,
     pub osm_speeds: OsmSpeeds,
     pub los: Los,
+    /// How roads are drawn on the map (shared by every class).
+    pub drawing: Drawing,
     /// Regular expressions compiled once at load time (classification runs for every OSM way).
     #[serde(skip)]
     pub(crate) patterns: Patterns,
@@ -138,16 +140,176 @@ pub struct Display {
     pub width_px: f32,
     /// Map colour per theme, "#RRGGBB" (users can override it in Settings).
     pub color: ThemeColors,
-    /// Draw lane markings at close zoom (local streets usually have none).
+    /// Draw dashed lines between lanes of the same direction at close zoom.
     pub lane_markings: bool,
-    /// Width of one lane; the road surface on the map is lanes × this.
-    pub lane_width_m: f32,
+    /// Line between the two directions of a two-way road.
+    pub centre_line: CentreLine,
+    /// Solid lines along both edges of the carriageway.
+    pub edge_lines: bool,
     /// Radius of the rounded kerb corners at junctions.
     pub kerb_radius_m: f32,
     /// Largest radius used to smooth the corners of OSM centrelines.
     pub curve_radius_m: f32,
-    /// Length of the widening or narrowing where the number of lanes changes.
-    pub taper_length_m: f32,
+    /// Taper length per metre of width change where the number of lanes changes (e.g. 12 = a
+    /// 3.5 m lane appears over 42 m).
+    pub taper_ratio: f32,
+    /// Lines between lanes of the same direction: long (P-1a, above 70 km/h) or short (P-1b).
+    pub lane_line: LaneLine,
+    /// Drawn cross-section (lane width, shoulders, median) of the road system.
+    pub cross_section: CrossSection,
+    /// Most lanes per direction the regulation allows on a two-way road of this class…
+    pub max_lanes_per_direction: u8,
+    /// …and on a one-way road.
+    pub max_lanes_one_way: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LaneLine {
+    Long,
+    Short,
+}
+
+/// The cross-section of a road of one class, from the design regulation.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CrossSection {
+    pub lane_width_m: f32,
+    /// Paved shoulder outside the outer edge line (hard shoulder or outer strip); 0 = none.
+    pub shoulder_m: f32,
+    /// Paved strip between the inner edge line and the median on a dual carriageway.
+    pub inner_shoulder_m: f32,
+    /// Width of the median between the two carriageways of a dual-carriageway road.
+    pub median_m: f32,
+    pub carriageways: Carriageways,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Carriageways {
+    /// One carriageway for both directions.
+    Single,
+    /// Two carriageways (with a median) when both directions have two or more lanes.
+    DualWhenMultilane,
+    /// Always two carriageways on a two-way road.
+    Dual,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CentreLine {
+    None,
+    /// One solid line; two solid lines where both directions have two or more lanes.
+    Single,
+    /// Always two solid lines.
+    Double,
+}
+
+/// Drawing values shared by every class.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Drawing {
+    /// Drawn width of every lane, so the number of lanes can be read from a road's width.
+    pub lane_width_m: f32,
+    pub markings: Markings,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Markings {
+    pub lines: MarkingLines,
+    pub colors: MarkingColors,
+}
+
+/// The line types of the country's marking regulation used on the map.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct MarkingLines {
+    /// Between lanes of one direction on fast roads (PL: P-1a).
+    pub lane_long: DashedLine,
+    /// Between lanes of one direction on other roads (PL: P-1b).
+    pub lane_short: DashedLine,
+    /// Separating a lane that starts or ends (merge, lane drop; PL: P-1c).
+    pub lane_drop: DashedLine,
+    /// Lane lines continued through a junction along the priority road (PL: P-1d).
+    pub junction_lane: DashedLine,
+    /// Centre line continued through a junction (PL: P-1e).
+    pub junction_centre: DashedLine,
+    /// Edge line continued across a side road's mouth (PL: P-7a).
+    pub junction_edge: DashedLine,
+    /// Between the two directions (PL: P-4).
+    pub centre: DoubleLine,
+    /// Along the carriageway edges (PL: P-7b).
+    pub edge: SolidLine,
+    /// Where a minor road gives way (PL: P-13).
+    pub give_way: GiveWayLine,
+    /// Excluded area (gore between branches; PL: P-21a narrow, P-21b wide on fast roads).
+    pub excluded_narrow: ExcludedArea,
+    pub excluded_wide: ExcludedArea,
+}
+
+/// Stripes of an excluded area: stripe width and gap (measured across the stripes), and the
+/// stripes' slope against the border lines (along : across).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ExcludedArea {
+    pub code: String,
+    pub stripe_m: f32,
+    pub gap_m: f32,
+    pub slope: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DashedLine {
+    /// The regulation's code, e.g. "P-1a".
+    pub code: String,
+    pub width_m: f32,
+    pub dash_m: f32,
+    pub gap_m: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SolidLine {
+    pub code: String,
+    pub width_m: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DoubleLine {
+    pub code: String,
+    pub width_m: f32,
+    /// Space between the two lines.
+    pub spacing_m: f32,
+}
+
+/// A row of triangles across the lanes, pointing at the oncoming driver.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct GiveWayLine {
+    pub code: String,
+    pub base_m: f32,
+    pub height_m: f32,
+    pub gap_m: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct MarkingColors {
+    pub lane: MarkingColor,
+    pub edge: MarkingColor,
+    pub centre: MarkingColor,
+    /// Left edge of a one-way carriageway (yellow in the USA, like the centre line).
+    pub one_way_left_edge: MarkingColor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MarkingColor {
+    White,
+    Yellow,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -319,14 +481,27 @@ impl Profile {
                 ("bpr.alpha", c.bpr.alpha),
                 ("bpr.beta", c.bpr.beta),
                 ("display.widthPx", c.display.width_px),
-                ("display.laneWidthM", c.display.lane_width_m),
                 ("display.kerbRadiusM", c.display.kerb_radius_m),
                 ("display.curveRadiusM", c.display.curve_radius_m),
-                ("display.taperLengthM", c.display.taper_length_m),
+                ("display.taperRatio", c.display.taper_ratio),
+                ("display.crossSection.laneWidthM", c.display.cross_section.lane_width_m),
             ] {
                 if !(v.is_finite() && v > 0.0) {
                     return Err(err("profile.error.notPositive", at(name)));
                 }
+            }
+            let cs = &c.display.cross_section;
+            for (name, v) in [
+                ("display.crossSection.shoulderM", cs.shoulder_m),
+                ("display.crossSection.innerShoulderM", cs.inner_shoulder_m),
+                ("display.crossSection.medianM", cs.median_m),
+            ] {
+                if !(v.is_finite() && v >= 0.0) {
+                    return Err(err("profile.error.negative", at(name)));
+                }
+            }
+            if c.display.max_lanes_per_direction < c.lanes_per_direction || c.display.max_lanes_one_way == 0 {
+                return Err(err("profile.error.maxLanes", at("display.maxLanesPerDirection")));
             }
             for (theme, color) in [("light", &c.display.color.light), ("dark", &c.display.color.dark)] {
                 if !is_hex_color(color) {
@@ -436,6 +611,39 @@ impl Profile {
                 return Err(err("profile.error.notIncreasing", format!("los.upperBounds.{level}")));
             }
             previous = value;
+        }
+
+        let l = &self.drawing.markings.lines;
+        let mut values = vec![("drawing.laneWidthM".to_owned(), self.drawing.lane_width_m)];
+        for (name, d) in [
+            ("laneLong", &l.lane_long),
+            ("laneShort", &l.lane_short),
+            ("laneDrop", &l.lane_drop),
+            ("junctionLane", &l.junction_lane),
+            ("junctionCentre", &l.junction_centre),
+            ("junctionEdge", &l.junction_edge),
+        ] {
+            for (field, v) in [("widthM", d.width_m), ("dashM", d.dash_m), ("gapM", d.gap_m)] {
+                values.push((format!("drawing.markings.lines.{name}.{field}"), v));
+            }
+        }
+        values.extend([
+            ("drawing.markings.lines.centre.widthM".to_owned(), l.centre.width_m),
+            ("drawing.markings.lines.centre.spacingM".to_owned(), l.centre.spacing_m),
+            ("drawing.markings.lines.edge.widthM".to_owned(), l.edge.width_m),
+            ("drawing.markings.lines.giveWay.baseM".to_owned(), l.give_way.base_m),
+            ("drawing.markings.lines.giveWay.heightM".to_owned(), l.give_way.height_m),
+            ("drawing.markings.lines.giveWay.gapM".to_owned(), l.give_way.gap_m),
+        ]);
+        for (name, e) in [("excludedNarrow", &l.excluded_narrow), ("excludedWide", &l.excluded_wide)] {
+            for (field, v) in [("stripeM", e.stripe_m), ("gapM", e.gap_m), ("slope", e.slope)] {
+                values.push((format!("drawing.markings.lines.{name}.{field}"), v));
+            }
+        }
+        for (name, v) in values {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(err("profile.error.notPositive", name));
+            }
         }
 
         self.patterns = Patterns { rules, categories };

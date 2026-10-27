@@ -32,6 +32,15 @@
     {
       "id": "bpr1964",
       "title": "Bureau of Public Roads, Traffic Assignment Manual (1964)"
+    },
+    {
+      "id": "znaki2019",
+      "title": "Rozporządzenie w sprawie szczegółowych warunków technicznych dla znaków i sygnałów drogowych oraz urządzeń bezpieczeństwa ruchu drogowego (Dz.U. 2019 poz. 2311), zał. 2: znaki poziome"
+    },
+    {
+      "id": "mutcd2009",
+      "title": "FHWA, Manual on Uniform Traffic Control Devices (MUTCD), 2009 edition, §6C.08 taper lengths and Part 3 markings",
+      "url": "https://mutcd.fhwa.dot.gov/"
     }
   ],
   "parameters": {
@@ -162,12 +171,42 @@
     "displayGeometry": {
       "status": "draft",
       "sources": [
-        "wt2022",
+        "mutcd2009",
         "macro"
       ],
       "note": {
-        "pl": "Kształt dróg na mapie: szerokość pasa ruchu (wartości typowe dla klasy wg WT, do sprawdzenia), promień krawężnika na skrzyżowaniach, promień wygładzania łuków i długość klina przy zmianie liczby pasów. Służą tylko do rysowania, nie do obliczeń.",
-        "en": "Road shape on the map: lane width (typical values for the class per WT, to be checked), kerb radius at junctions, curve smoothing radius and taper length where the number of lanes changes. Used for drawing only, not for calculations."
+        "pl": "Promień krawężnika na skrzyżowaniach, wygładzanie łuków i długości skosów (długość skosu na metr zmiany szerokości, wzór MUTCD dla prędkości projektowej klasy). Szerokości pasów pochodzą teraz z crossSection (dla każdej klasy).",
+        "en": "Kerb radius at junctions, curve smoothing and taper ratios (taper length per metre of width change, MUTCD formula at the class design speed). Lane widths now come from crossSection (per class)."
+      }
+    },
+    "markings": {
+      "status": "verified",
+      "sources": [
+        "znaki2019"
+      ],
+      "note": {
+        "pl": "Wymiary z rysunków zał. 2: P-1a 0,12 m, kreska 4 m, przerwa 8 m (drogi powyżej 70 km/h); P-1b 0,12 m, 2 m/4 m (do 70 km/h); P-1c 0,24 m, 2 m/2 m (pas włączania, wyłączania, zanikający); P-1d 0,12 m, 1 m/1 m (pasy przez skrzyżowanie wzdłuż drogi z pierwszeństwem); P-1e 0,24 m, 1 m/1 m (oś przez skrzyżowanie); P-4 dwie linie 0,12 m z odstępem 0,12 m (zawsze na jezdniach dwukierunkowych z trzema i więcej pasami); P-7b 0,24 m ciągła i P-7a 0,24 m, 1 m/1 m (krawędź przedłużona na skrzyżowaniu); P-13 trójkąty: podstawa 0,50 m, wysokość 0,70 m, odstęp 0,25 m. Linie 0,24 m stosuje się na A, S, drogach z utwardzonym poboczem lub opaską i dwujezdniowych. Oś drogi dwukierunkowej w grze: zawsze P-4 (rozdzielenie kierunków od razu widoczne; dozwolone przez § 2.2.1.10).",
+        "en": "Dimensions from the annex 2 drawings: P-1a 0.12 m, 4 m dash, 8 m gap (roads above 70 km/h); P-1b 0.12 m, 2 m/4 m (up to 70 km/h); P-1c 0.24 m, 2 m/2 m (entry, exit and ending lanes); P-1d 0.12 m, 1 m/1 m (lanes through a junction along the priority road); P-1e 0.24 m, 1 m/1 m (centre through a junction); P-4 two 0.12 m lines 0.12 m apart (always on two-way carriageways with three or more lanes); P-7b 0.24 m solid and P-7a 0.24 m, 1 m/1 m (edge continued across a junction); P-13 triangles: base 0.50 m, height 0.70 m, gap 0.25 m. 0.24 m lines are used on A, S, roads with a paved shoulder or strip, and dual carriageways. In the game every two-way centre line is P-4, so the split between directions is always visible (allowed by § 2.2.1.10)."
+      }
+    },
+    "crossSection": {
+      "status": "verified",
+      "sources": [
+        "wt2022"
+      ],
+      "note": {
+        "pl": "§ 17 ust. 1 (szerokość pasa, standardowo): A 3,75 m, S 3,50, GP 3,50, G 3,50, Z 3,00, L 2,75, D 2,50. § 23 ust. 6–8: pas awaryjny A 3,00 m, S 2,50 m; opaska zewnętrzna GP 0,75 m, G i Z 0,50 m; opaska wewnętrzna A, S, GP 0,75 m, G i Z 0,50 m; L i D bez opasek. § 15 ust. 1 i 4: A, S i GP dwujezdniowe; G, Z, L dwujezdniowe przy dwóch i więcej pasach w kierunku (2/2, 2/3, 2/4); D jednojezdniowe. Szerokość pasa dzielącego (wersja robocza: A 4,0 m, S 3,0, GP i G 2,0, Z i L 1,5) — § 16 nie podaje wartości.",
+        "en": "§ 17 ust. 1 (lane width, standard): A 3.75 m, S 3.50, GP 3.50, G 3.50, Z 3.00, L 2.75, D 2.50. § 23 ust. 6–8: hard shoulder A 3.00 m, S 2.50 m; outer paved strip GP 0.75 m, G and Z 0.50 m; inner strip A, S, GP 0.75 m, G and Z 0.50 m; L and D none. § 15 ust. 1 and 4: A, S and GP dual carriageway; G, Z, L dual with two or more lanes per direction (2/2, 2/3, 2/4); D single. Median width (draft: A 4.0 m, S 3.0, GP and G 2.0, Z and L 1.5) — § 16 gives no value."
+      }
+    },
+    "laneLimits": {
+      "status": "verified",
+      "sources": [
+        "wt2022"
+      ],
+      "note": {
+        "pl": "§ 15 ust. 1 i 4 (przekroje n/m dróg zamiejskich i ulic, wartość największa): A, S, GP, G do 4 pasów w kierunku; Z do 3; L do 2; D 1 na drodze dwukierunkowej, 2 na jednokierunkowej. Piaskownica nie blokuje większej liczby pasów, tylko łagodnie ostrzega.",
+        "en": "§ 15 ust. 1 and 4 (n/m cross-sections of rural roads and streets, the largest allowed): A, S, GP, G up to 4 lanes per direction; Z up to 3; L up to 2; D 1 on a two-way road, 2 on a one-way road. The Sandbox does not block more lanes; it shows a gentle warning."
       }
     }
   },
@@ -214,14 +253,25 @@
       "display": {
         "widthPx": 6,
         "color": {
-          "light": "#6E6A62",
-          "dark": "#B4B0A8"
+          "light": "#5F6266",
+          "dark": "#B9BCC0"
         },
         "laneMarkings": true,
-        "laneWidthM": 3.75,
+        "centreLine": "double",
+        "edgeLines": true,
         "kerbRadiusM": 15,
         "curveRadiusM": 300,
-        "taperLengthM": 150
+        "taperRatio": 37,
+        "laneLine": "long",
+        "crossSection": {
+          "laneWidthM": 3.75,
+          "shoulderM": 3.0,
+          "innerShoulderM": 0.75,
+          "medianM": 4.0,
+          "carriageways": "dual"
+        },
+        "maxLanesPerDirection": 4,
+        "maxLanesOneWay": 4
       }
     },
     {
@@ -268,14 +318,25 @@
       "display": {
         "widthPx": 5.5,
         "color": {
-          "light": "#78746C",
-          "dark": "#A8A49C"
+          "light": "#686B6F",
+          "dark": "#AEB1B5"
         },
         "laneMarkings": true,
-        "laneWidthM": 3.75,
+        "centreLine": "double",
+        "edgeLines": true,
         "kerbRadiusM": 15,
         "curveRadiusM": 200,
-        "taperLengthM": 120
+        "taperRatio": 31,
+        "laneLine": "long",
+        "crossSection": {
+          "laneWidthM": 3.5,
+          "shoulderM": 2.5,
+          "innerShoulderM": 0.75,
+          "medianM": 3.0,
+          "carriageways": "dual"
+        },
+        "maxLanesPerDirection": 4,
+        "maxLanesOneWay": 4
       }
     },
     {
@@ -330,14 +391,25 @@
       "display": {
         "widthPx": 5,
         "color": {
-          "light": "#827E76",
-          "dark": "#9C9890"
+          "light": "#727579",
+          "dark": "#A2A5A9"
         },
         "laneMarkings": true,
-        "laneWidthM": 3.5,
+        "centreLine": "double",
+        "edgeLines": true,
         "kerbRadiusM": 12,
         "curveRadiusM": 80,
-        "taperLengthM": 60
+        "taperRatio": 16,
+        "laneLine": "long",
+        "crossSection": {
+          "laneWidthM": 3.5,
+          "shoulderM": 0.75,
+          "innerShoulderM": 0.75,
+          "medianM": 2.0,
+          "carriageways": "dual"
+        },
+        "maxLanesPerDirection": 4,
+        "maxLanesOneWay": 4
       }
     },
     {
@@ -392,14 +464,25 @@
       "display": {
         "widthPx": 4,
         "color": {
-          "light": "#908C84",
-          "dark": "#8A877F"
+          "light": "#7D8084",
+          "dark": "#95989C"
         },
         "laneMarkings": true,
-        "laneWidthM": 3.5,
+        "centreLine": "double",
+        "edgeLines": true,
         "kerbRadiusM": 10,
         "curveRadiusM": 50,
-        "taperLengthM": 40
+        "taperRatio": 12,
+        "laneLine": "short",
+        "crossSection": {
+          "laneWidthM": 3.5,
+          "shoulderM": 0.5,
+          "innerShoulderM": 0.5,
+          "medianM": 2.0,
+          "carriageways": "dualWhenMultilane"
+        },
+        "maxLanesPerDirection": 4,
+        "maxLanesOneWay": 4
       }
     },
     {
@@ -454,14 +537,25 @@
       "display": {
         "widthPx": 3,
         "color": {
-          "light": "#9E9A92",
-          "dark": "#76736C"
+          "light": "#898C90",
+          "dark": "#86898D"
         },
         "laneMarkings": true,
-        "laneWidthM": 3,
+        "centreLine": "double",
+        "edgeLines": true,
         "kerbRadiusM": 8,
         "curveRadiusM": 30,
-        "taperLengthM": 30
+        "taperRatio": 8,
+        "laneLine": "short",
+        "crossSection": {
+          "laneWidthM": 3.0,
+          "shoulderM": 0.5,
+          "innerShoulderM": 0.5,
+          "medianM": 1.5,
+          "carriageways": "dualWhenMultilane"
+        },
+        "maxLanesPerDirection": 3,
+        "maxLanesOneWay": 3
       }
     },
     {
@@ -514,14 +608,25 @@
       "display": {
         "widthPx": 2.2,
         "color": {
-          "light": "#ACA8A0",
-          "dark": "#636059"
+          "light": "#96999D",
+          "dark": "#76797D"
         },
-        "laneMarkings": false,
-        "laneWidthM": 2.75,
+        "laneMarkings": true,
+        "centreLine": "double",
+        "edgeLines": false,
         "kerbRadiusM": 6,
         "curveRadiusM": 15,
-        "taperLengthM": 20
+        "taperRatio": 5,
+        "laneLine": "short",
+        "crossSection": {
+          "laneWidthM": 2.75,
+          "shoulderM": 0.0,
+          "innerShoulderM": 0.0,
+          "medianM": 1.5,
+          "carriageways": "dualWhenMultilane"
+        },
+        "maxLanesPerDirection": 2,
+        "maxLanesOneWay": 2
       }
     },
     {
@@ -570,14 +675,25 @@
       "display": {
         "widthPx": 1.6,
         "color": {
-          "light": "#B9B5AD",
-          "dark": "#53514C"
+          "light": "#A3A6AA",
+          "dark": "#66696D"
         },
-        "laneMarkings": false,
-        "laneWidthM": 2.5,
+        "laneMarkings": true,
+        "centreLine": "double",
+        "edgeLines": false,
         "kerbRadiusM": 5,
         "curveRadiusM": 10,
-        "taperLengthM": 15
+        "taperRatio": 3,
+        "laneLine": "short",
+        "crossSection": {
+          "laneWidthM": 2.5,
+          "shoulderM": 0.0,
+          "innerShoulderM": 0.0,
+          "medianM": 0.0,
+          "carriageways": "single"
+        },
+        "maxLanesPerDirection": 1,
+        "maxLanesOneWay": 2
       }
     }
   ],
@@ -811,6 +927,82 @@
     "maxspeedFactor": {
       "urban": 0.85,
       "rural": 0.95
+    }
+  },
+  "drawing": {
+    "laneWidthM": 3.5,
+    "markings": {
+      "lines": {
+        "laneLong": {
+          "code": "P-1a",
+          "widthM": 0.12,
+          "dashM": 4,
+          "gapM": 8
+        },
+        "laneShort": {
+          "code": "P-1b",
+          "widthM": 0.12,
+          "dashM": 2,
+          "gapM": 4
+        },
+        "laneDrop": {
+          "code": "P-1c",
+          "widthM": 0.24,
+          "dashM": 2,
+          "gapM": 2
+        },
+        "junctionLane": {
+          "code": "P-1d",
+          "widthM": 0.12,
+          "dashM": 1,
+          "gapM": 1
+        },
+        "junctionCentre": {
+          "code": "P-1e",
+          "widthM": 0.24,
+          "dashM": 1,
+          "gapM": 1
+        },
+        "junctionEdge": {
+          "code": "P-7a",
+          "widthM": 0.24,
+          "dashM": 1,
+          "gapM": 1
+        },
+        "centre": {
+          "code": "P-4",
+          "widthM": 0.12,
+          "spacingM": 0.12
+        },
+        "edge": {
+          "code": "P-7b",
+          "widthM": 0.24
+        },
+        "giveWay": {
+          "code": "P-13",
+          "baseM": 0.5,
+          "heightM": 0.7,
+          "gapM": 0.25
+        },
+        "excludedNarrow": {
+          "code": "P-21a",
+          "stripeM": 0.24,
+          "gapM": 0.39,
+          "slope": 3
+        },
+        "excludedWide": {
+          "code": "P-21b",
+          "stripeM": 0.6,
+          "gapM": 0.98,
+          "slope": 3
+        }
+      },
+      "colors": {
+        "lane": "white",
+        "edge": "white",
+        "centre": "white",
+        "oneWayLeftEdge": "white"
+      }
     }
   }
 }

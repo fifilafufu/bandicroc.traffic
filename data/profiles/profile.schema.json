@@ -14,7 +14,8 @@
     "adminCategories",
     "osmClassification",
     "los",
-    "osmSpeeds"
+    "osmSpeeds",
+    "drawing"
   ],
   "additionalProperties": false,
   "properties": {
@@ -188,10 +189,15 @@
               "widthPx",
               "color",
               "laneMarkings",
-              "laneWidthM",
+              "centreLine",
+              "edgeLines",
               "kerbRadiusM",
               "curveRadiusM",
-              "taperLengthM"
+              "taperRatio",
+              "laneLine",
+              "crossSection",
+              "maxLanesPerDirection",
+              "maxLanesOneWay"
             ],
             "additionalProperties": false,
             "properties": {
@@ -217,12 +223,19 @@
               },
               "laneMarkings": {
                 "type": "boolean",
-                "description": "Draw lane markings at close zoom (local streets usually have none)."
+                "description": "Draw dashed lines between lanes of the same direction at close zoom."
               },
-              "laneWidthM": {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "description": "Width of one lane in metres (road width on the map = lanes × this)."
+              "centreLine": {
+                "enum": [
+                  "none",
+                  "single",
+                  "double"
+                ],
+                "description": "Line between the two directions of a two-way road: none, single (double where both directions have two or more lanes) or always double."
+              },
+              "edgeLines": {
+                "type": "boolean",
+                "description": "Solid lines along both edges of the carriageway."
               },
               "kerbRadiusM": {
                 "type": "number",
@@ -234,10 +247,69 @@
                 "exclusiveMinimum": 0,
                 "description": "Largest radius used to smooth the corners of OSM centrelines, in metres."
               },
-              "taperLengthM": {
+              "taperRatio": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "description": "Length over which the road widens or narrows where the number of lanes changes, in metres."
+                "description": "Taper length per metre of width change where the number of lanes changes (e.g. 12: a 3.5 m lane appears over 42 m)."
+              },
+              "laneLine": {
+                "enum": [
+                  "long",
+                  "short"
+                ],
+                "description": "Lines between lanes of one direction: long (PL P-1a, roads above 70 km/h) or short (PL P-1b)."
+              },
+              "crossSection": {
+                "type": "object",
+                "description": "Drawn cross-section from the design regulation.",
+                "required": [
+                  "laneWidthM",
+                  "shoulderM",
+                  "innerShoulderM",
+                  "medianM",
+                  "carriageways"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "laneWidthM": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Lane width in metres."
+                  },
+                  "shoulderM": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Paved shoulder outside the outer edge line (hard shoulder or outer strip), metres; 0 = none."
+                  },
+                  "innerShoulderM": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Paved strip between the inner edge line and the median on a dual carriageway, metres."
+                  },
+                  "medianM": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Median width between the carriageways of a dual-carriageway road, metres."
+                  },
+                  "carriageways": {
+                    "enum": [
+                      "single",
+                      "dualWhenMultilane",
+                      "dual"
+                    ],
+                    "description": "One carriageway, two when a direction has two or more lanes, or always two (two-way roads)."
+                  }
+                }
+              },
+              "maxLanesPerDirection": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Most lanes per direction allowed on a two-way road of this class."
+              },
+              "maxLanesOneWay": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Most lanes allowed on a one-way road of this class."
               }
             }
           }
@@ -499,6 +571,373 @@
         },
         "maxspeedFactor": {
           "$ref": "#/$defs/byArea"
+        }
+      }
+    },
+    "drawing": {
+      "type": "object",
+      "description": "Drawing values shared by every road class.",
+      "required": [
+        "laneWidthM",
+        "markings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "laneWidthM": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "One drawn lane width for the OSM road drawing (until C4 converts OSM roads to the road system, which uses each class's crossSection)."
+        },
+        "markings": {
+          "type": "object",
+          "required": [
+            "lines",
+            "colors"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "lines": {
+              "type": "object",
+              "description": "Line types of the marking regulation (widths, dash and gap lengths in metres).",
+              "required": [
+                "laneLong",
+                "laneShort",
+                "laneDrop",
+                "junctionLane",
+                "junctionCentre",
+                "junctionEdge",
+                "centre",
+                "edge",
+                "giveWay",
+                "excludedNarrow",
+                "excludedWide"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "laneLong": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "dashM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "dashM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "laneShort": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "dashM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "dashM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "laneDrop": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "dashM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "dashM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "junctionLane": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "dashM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "dashM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "junctionCentre": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "dashM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "dashM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "junctionEdge": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "dashM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "dashM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "centre": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM",
+                    "spacingM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "spacingM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "edge": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "widthM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "widthM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "giveWay": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "baseM",
+                    "heightM",
+                    "gapM"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "baseM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "heightM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "excludedNarrow": {
+                  "type": "object",
+                  "description": "Excluded area stripes: width and gap across the stripes (m), slope along : across the border lines.",
+                  "required": [
+                    "code",
+                    "stripeM",
+                    "gapM",
+                    "slope"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "stripeM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "slope": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "excludedWide": {
+                  "type": "object",
+                  "description": "Excluded area stripes: width and gap across the stripes (m), slope along : across the border lines.",
+                  "required": [
+                    "code",
+                    "stripeM",
+                    "gapM",
+                    "slope"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "stripeM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "gapM": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "slope": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "colors": {
+              "type": "object",
+              "required": [
+                "lane",
+                "edge",
+                "centre",
+                "oneWayLeftEdge"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "lane": {
+                  "enum": [
+                    "white",
+                    "yellow"
+                  ]
+                },
+                "edge": {
+                  "enum": [
+                    "white",
+                    "yellow"
+                  ]
+                },
+                "centre": {
+                  "enum": [
+                    "white",
+                    "yellow"
+                  ]
+                },
+                "oneWayLeftEdge": {
+                  "enum": [
+                    "white",
+                    "yellow"
+                  ],
+                  "description": "Left edge of a one-way carriageway (yellow in the USA)."
+                }
+              }
+            }
+          }
         }
       }
     }

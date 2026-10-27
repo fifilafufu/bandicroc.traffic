@@ -244,6 +244,102 @@ fn round_corners_within(
     out
 }
 
+/// The original line a drawn line was made from: its points and their position along it (the
+/// same "tags" that `round_corners` carries), for measuring how far the drawn line strays.
+pub struct Original<'a> {
+    pub pts: &'a [V2],
+    pub t: &'a [f64],
+}
+
+impl Original<'_> {
+    /// Distance from `p` to the original line between positions `t0` and `t1` (plus one segment
+    /// on each side).
+    pub fn distance(&self, p: V2, t0: f64, t1: f64) -> f64 {
+        let n = self.pts.len();
+        if n == 0 {
+            return f64::INFINITY;
+        }
+        if n == 1 {
+            return (p - self.pts[0]).len();
+        }
+        let first = self.t.partition_point(|&x| x < t0).saturating_sub(1).min(n - 2);
+        let last = (self.t.partition_point(|&x| x <= t1) + 1).clamp(first + 2, n);
+        (first..last - 1).map(|k| distance_to_segment(p, self.pts[k], self.pts[k + 1])).fold(f64::INFINITY, f64::min)
+    }
+}
+
+/// Like `round_corners`, but every bend is made smaller (down to a sharp corner) until the drawn
+/// curve stays within `max_offset_m` of the original line, so roads are cleaned up but never
+/// reshaped. Returns the largest distance measured on the curves.
+pub fn round_corners_bounded(
+    points: &[V2],
+    tags: &[f64],
+    radius: impl Fn(f64) -> f64,
+    original: &Original,
+    max_offset_m: f64,
+) -> (Vec<V2>, Vec<f64>, f64) {
+    let n = points.len();
+    let mut out: (Vec<V2>, Vec<f64>) = (Vec::with_capacity(n * 2), Vec::with_capacity(n * 2));
+    let mut worst = 0.0f64;
+    let push = |out: &mut (Vec<V2>, Vec<f64>), p: V2, t: f64| {
+        if out.0.last().is_none_or(|&q: &V2| (q - p).len() > 1e-3) {
+            out.0.push(p);
+            out.1.push(t);
+        }
+    };
+    if n == 0 {
+        return (out.0, out.1, 0.0);
+    }
+    push(&mut out, points[0], tags[0]);
+    for i in 1..n.saturating_sub(1) {
+        let (a, b, c) = (points[i - 1], points[i], points[i + 1]);
+        let (len_in, len_out) = ((b - a).len(), (c - b).len());
+        let (u_in, u_out) = ((b - a).norm(), (c - b).norm());
+        let turn = u_in.dot(u_out).clamp(-1.0, 1.0).acos();
+        if len_in < 1e-6 || len_out < 1e-6 || turn < ROAD_CURVES.min_turn {
+            push(&mut out, b, tags[i]);
+            continue;
+        }
+        let mut cut = (radius(tags[i]) * (turn / 2.0).tan()).min(0.5 * len_in).min(0.5 * len_out);
+        // The apex of the curve is 0.5 · cut · sin(turn / 2) from the corner, which is an original
+        // point: start from the largest cut that keeps the apex within the bound.
+        cut = cut.min(2.0 * max_offset_m / (turn / 2.0).sin().max(1e-9));
+        // Keep the corner if no curve fits (nothing smaller is worth drawing).
+        let mut curve: Vec<(V2, f64)> = vec![(b, tags[i])];
+        for _ in 0..12 {
+            let (p0, p2) = (b - u_in * cut, b + u_out * cut);
+            let t0 = tags[i] - (tags[i] - tags[i - 1]) * cut / len_in;
+            let t2 = tags[i] + (tags[i + 1] - tags[i]) * cut / len_out;
+            // A quadratic curve turns fastest in its middle: 30 % more pieces keep every piece
+            // within the largest turn.
+            let steps = ((curve_steps(turn, cut, ROAD_CURVES) as f64 * 1.3).ceil() as usize).max(ROAD_CURVES.min_steps);
+            let candidate: Vec<(V2, f64)> = (0..=steps)
+                .map(|k| {
+                    let u = k as f64 / steps as f64;
+                    (p0 * ((1.0 - u) * (1.0 - u)) + b * (2.0 * u * (1.0 - u)) + p2 * (u * u), t0 + (t2 - t0) * u)
+                })
+                .collect();
+            let off = candidate.iter().map(|&(q, _)| original.distance(q, t0, t2)).fold(0.0, f64::max);
+            if off <= max_offset_m {
+                worst = worst.max(off);
+                curve = candidate;
+                break;
+            }
+            cut *= 0.7;
+            if cut < 0.05 {
+                break;
+            }
+        }
+        for (q, t) in curve {
+            push(&mut out, q, t);
+        }
+    }
+    if n > 1 {
+        push(&mut out, points[n - 1], tags[n - 1]);
+    }
+    (out.0, out.1, worst)
+}
+
 /// Simplifies a line (or a closed ring, first point = last point) by `simplify_m`, then rounds its
 /// corners with `radius_m` (never more than half a segment, so it stays in place), drawing the
 /// curves with `detail`. A ring is restarted in the middle of its longest side, so no corner is

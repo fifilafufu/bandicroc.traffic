@@ -55,7 +55,7 @@
       "resetAll": "Reset all colours to the preset",
       "roadClassHint": "Used in the simple city-wide view. The greys differ in lightness and line width, so they stay readable with any colour vision; the colour preset does not change them.",
       "landscapeHint": "Pastel background under the roads. The colours differ in lightness, so they stay readable with any colour vision; all presets use the same values.",
-      "roadSurfaceHint": "Zoomed in, every road is drawn in one asphalt colour with a kerb outline; its width shows how big it is. The class colours above are used in the simple city-wide view. All presets use the same values."
+      "roadSurfaceHint": "Zoomed in, every road is drawn in one asphalt colour with a kerb outline; its width shows how many lanes it has. Markings are white or yellow as the country profile says (Poland: all white; USA: yellow centre lines). The class colours above are used in the simple city-wide view. All presets use the same values."
     }
   },
   "languageNames": {
@@ -209,7 +209,10 @@
       "los": "LOS thresholds",
       "osmSpeeds": "Speed limits from OSM",
       "displayColor": "Road colours on the map",
-      "displayGeometry": "Road shape on the map"
+      "displayGeometry": "Road shape on the map",
+      "markings": "Road markings",
+      "crossSection": "Cross-section (lanes, shoulders, median)",
+      "laneLimits": "Lanes allowed per class"
     },
     "error": {
       "syntax": "The profile file {{file}} has a syntax error at line {{line}}, column {{column}}.",
@@ -229,7 +232,9 @@
       "notIncreasing": "LOS thresholds must increase from A to E; fix {{field}} in the profile file {{file}}.",
       "unknownSource": "The field {{field}} in the profile file {{file}} refers to an unknown source “{{source}}”.",
       "badColor": "The colour in {{field}} in the profile file {{file}} must be written as #RRGGBB.",
-      "upgradeNotHigher": "The class upgrade rule in {{field}} in the profile file {{file}} must lead to a class higher than the original one."
+      "upgradeNotHigher": "The class upgrade rule in {{field}} in the profile file {{file}} must lead to a class higher than the original one.",
+      "negative": "The field {{field}} in the profile file {{file}} must not be negative.",
+      "maxLanes": "The most lanes per direction in {{field}} (profile file {{file}}) must be at least the class's standard number of lanes, and a one-way road must allow at least one lane."
     }
   },
   "import": {
@@ -305,6 +310,114 @@
   },
   "roadSurface": {
     "asphalt": "asphalt",
-    "kerb": "kerb outline"
+    "kerb": "kerb outline",
+    "markingWhite": "white road markings",
+    "markingYellow": "yellow road markings"
+  },
+  "mode": {
+    "label": "Mode",
+    "city": "City",
+    "sandbox": "Sandbox",
+    "cityTitle": "The imported city",
+    "sandboxTitle": "Draw your own roads on an empty map"
+  },
+  "sandbox": {
+    "title": "Sandbox",
+    "tools": "Tools",
+    "tool": {
+      "select": "Select",
+      "road": "Road",
+      "curve": "Curve",
+      "roundabout": "Roundabout",
+      "split": "Split"
+    },
+    "hint": {
+      "select": "Click a road to see and change it.",
+      "road": "Click the start, then the end. Ending on a road joins it (a T-junction); crossing a road on the same level makes a crossroads. At the free end of a road, point at its lanes to pick the ones the new road continues from: the other lanes stay free for another road, and the road splits cleanly.",
+      "curve": "Click the start, the bend point, then the end: the road follows one smooth curve.",
+      "roundabout": "Click the centre. Roads on the same level that cross the ring join it.",
+      "split": "Click a road to cut it in two, then give one part more lanes: the road widens gradually.",
+      "cancel": "Esc cancels."
+    },
+    "newRoad": "New road",
+    "newRoundabout": "New roundabout",
+    "class": "Road class",
+    "lanesForward": "Lanes in drawing direction",
+    "lanesBackward": "Lanes in the other direction",
+    "fewerLanes": "One lane fewer",
+    "moreLanes": "One lane more",
+    "level": "Level",
+    "levels": {
+      "-1": "Tunnel",
+      "0": "Ground",
+      "1": "Bridge"
+    },
+    "ringRadius": "Ring radius (m)",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoKey": "Ctrl+Z",
+    "redoKey": "Ctrl+Y",
+    "clear": "Clear all",
+    "selectedRoad": "Selected road",
+    "laneLimit": {
+      "twoWay": "On a two-way class {{class}} road the regulation allows a maximum of {{max}} per direction for the number of lanes; this sandbox lets you try more anyway.",
+      "oneWay": "On a one-way class {{class}} road the regulation allows a maximum of {{max}} for the number of lanes; this sandbox lets you try more anyway.",
+      "aboutClass": "What is a class {{class}} road?",
+      "suggest": "A class that allows these lanes:"
+    },
+    "length": "Length {{length}} m",
+    "delete": "Delete",
+    "error": {
+      "tooShort": "A road must be at least {{min}} m long.",
+      "unknownRoad": "Road {{id}} no longer exists.",
+      "unknownClass": "The road class {{class}} is not in the country profile.",
+      "noLanes": "A road needs at least one lane.",
+      "tooManyLanes": "At most {{max}} lanes per direction.",
+      "level": "Choose ground, bridge or tunnel.",
+      "roundaboutSize": "The ring radius must be between {{min}} and {{max}} m.",
+      "splitAtEnd": "Click farther from the road's ends to split it.",
+      "noPort": "That road end has changed; point at its lanes again.",
+      "badSlot": "Those lanes are not at that road end; point at its lanes again.",
+      "laneTaken": "Another road already continues from these lanes."
+    },
+    "snap": {
+      "title": "Snapping",
+      "ends": "Ends",
+      "lanes": "Lanes",
+      "angle": "15°",
+      "parallel": "Parallel",
+      "grid": "Grid",
+      "help": {
+        "ends": "Snap to road ends and junctions",
+        "lanes": "Snap to lane centres and lane edges, and pick lanes at a road end",
+        "angle": "Snap the direction to 15° steps",
+        "parallel": "Snap parallel or perpendicular to a nearby road",
+        "grid": "Snap to a 5 m grid"
+      },
+      "altHint": "Hold Alt to turn snapping off for a moment.",
+      "off": "Snapping off (Alt)",
+      "kind": {
+        "end": "Road end or junction",
+        "laneCentre": "Lane centre",
+        "laneEdge": "Lane edge",
+        "angle": "Angle step",
+        "parallel": "Parallel",
+        "perpendicular": "Perpendicular",
+        "grid": "Grid"
+      }
+    },
+    "cursor": {
+      "piece": "{{length}} m · {{bearing}}°",
+      "total": "Whole road {{length}} m",
+      "lanes": "Lanes {{first}}–{{last}} of {{of}}"
+    },
+    "problem": {
+      "junction": "The junction would get a broken shape.",
+      "gap": "The roads would not join cleanly (a gap in the surface).",
+      "fold": "The road bends too sharply for its width.",
+      "shape": "The road's shape would be broken.",
+      "markings": "Markings would run off the road.",
+      "overlap": "The branches would overlap."
+    }
   }
 }

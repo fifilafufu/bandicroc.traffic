@@ -203,6 +203,20 @@ fn bridges_are_drawn_above_ground_level_roads() {
 }
 
 #[test]
+fn only_real_bridges_and_tunnels_leave_the_ground() {
+    let tags = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    assert_eq!(layer(&tags(&[("tunnel", "building_passage")])), 0, "a gateway under a building is at street level");
+    assert_eq!(layer(&tags(&[("covered", "yes")])), 0);
+    assert_eq!(layer(&tags(&[("layer", "-1")])), 0, "a layer tag alone does not make a tunnel");
+    assert_eq!(layer(&tags(&[("layer", "1")])), 0);
+    assert_eq!(layer(&tags(&[("tunnel", "yes")])), -1);
+    assert_eq!(layer(&tags(&[("tunnel", "yes"), ("layer", "-2")])), -2);
+    assert_eq!(layer(&tags(&[("bridge", "yes")])), 1);
+    assert_eq!(layer(&tags(&[("bridge", "viaduct"), ("layer", "2")])), 2);
+    assert_eq!(layer(&tags(&[("bridge", "yes"), ("layer", "0")])), 1, "a bridge is always above the ground");
+}
+
+#[test]
 fn class_sources_are_recorded() {
     let (n, _, _) = network();
     assert_eq!(edges_of(&n, 100)[0].class_source, ClassSource::Category, "ref 92 = national road");
@@ -236,6 +250,35 @@ fn imports_the_poznan_extract() {
     let (n, summary) = build(&raw, &profile, "Poznan.osm.pbf", &NoProgress).unwrap();
     println!("read {:?}, total {:?}", read, started.elapsed());
     println!("{} nodes, {} edges, {} links, {} points", summary.nodes, summary.edges, summary.links, n.points.len());
+    // How often OSM says how many lanes a road has, and the drawn lane counts that result
+    // (both directions together), per class: length-weighted.
+    let tagged: std::collections::HashSet<i64> = raw
+        .ways
+        .iter()
+        .filter(|w| ["lanes", "lanes:forward", "lanes:backward"].iter().any(|k| w.tags.contains_key(*k)))
+        .map(|w| w.id)
+        .collect();
+    for (c, key) in profile.road_classes.iter().map(|c| &c.key).enumerate() {
+        let mut total = 0.0;
+        let mut with_tag = 0.0;
+        let mut by_lanes = std::collections::BTreeMap::<u8, f64>::new();
+        for e in n.edges.iter().filter(|e| e.class as usize == c) {
+            let len = f64::from(e.length_m) / 1000.0;
+            total += len;
+            if tagged.contains(&e.osm_way) {
+                with_tag += len;
+            }
+            let lanes = |l: Option<u32>| l.map_or(0, |i| n.links[i as usize].lanes);
+            *by_lanes.entry(lanes(e.forward) + lanes(e.backward)).or_default() += len;
+        }
+        let share: Vec<String> =
+            by_lanes.iter().map(|(l, km)| format!("{l} lanes {:.0} %", 100.0 * km / total.max(1e-9))).collect();
+        println!(
+            "  lanes {key:>2}: tagged on {:.0} % of the length; {}",
+            100.0 * with_tag / total.max(1e-9),
+            share.join(", ")
+        );
+    }
     for (key, km) in profile.road_classes.iter().map(|c| &c.key).zip(&summary.length_km_by_class) {
         println!("  {key:>2}: {km:8.1} km");
     }
@@ -297,20 +340,52 @@ fn imports_the_poznan_extract() {
     println!("base map GeoJSON: {:.1} MB", geojson.len() as f64 / 1e6);
     std::fs::write(dir.join("Poznan.basemap.json"), geojson).unwrap();
     let started = std::time::Instant::now();
-    let mesh = tm_roadgfx::build(&n, &tm_roadgfx::ClassStyle::from_profile(&profile, &n.class_keys));
+    let mesh = tm_roadgfx::build_checked(&n, &tm_roadgfx::Style::from_profile(&profile, &n.class_keys));
     let built = started.elapsed();
     let bytes = mesh.to_bytes();
     let s = mesh.stats;
     println!(
-        "road mesh in {built:?}: {} strokes, {} junctions ({} in minimal form), {} filled faces, {} vertices, {} triangles, {:.1} MB",
+        "road mesh in {built:?}: {} strokes, {} junctions ({} in minimal form), {} filled faces, {} vertices, {} triangles, {} marking vertices, {:.1} MB",
         s.strokes,
         s.junctions,
         s.junction_fallbacks,
         s.filled_faces,
         s.vertices,
         s.triangles,
+        s.marking_vertices,
         bytes.len() as f64 / 1e6
     );
+    println!(
+        "roundabouts: {} circles, {} ellipses, {} left as drawn; largest distance from the OSM line {:.2} m",
+        s.ring_circles, s.ring_ellipses, s.rings_unfitted, s.max_offset_m
+    );
+    // Geometry checks: junctions connected, no gaps between pieces, widths = lanes, no lane spikes.
+    let report = mesh.report.as_ref().expect("checked");
+    println!(
+        "geometry checks: {} points tested; {} junction gaps, {} joint gaps, {} width mismatches, {} lane spikes; {} stubs left out",
+        report.samples,
+        report.junction_gaps.len(),
+        report.joint_gaps.len(),
+        report.width_mismatches.len(),
+        report.lane_spikes.len(),
+        s.stubs_removed
+    );
+    for (what, list) in [
+        ("junction gap", &report.junction_gaps),
+        ("joint gap", &report.joint_gaps),
+        ("width mismatch", &report.width_mismatches),
+        ("lane spike", &report.lane_spikes),
+    ] {
+        for issue in list.iter().take(8) {
+            let [lon, lat] = mesh.projection.to_lonlat(issue.at);
+            let way = issue.edge.map(|e| n.edges[e as usize].osm_way);
+            println!("  {what} at {lon:.6},{lat:.6} way {way:?} ({:.2})", issue.amount);
+        }
+    }
+    assert!(report.is_clean(), "the geometry checks found problems (listed above)");
+    // Roads are cleaned up but never reshaped: within the bound everywhere.
+    assert!(s.max_offset_m <= tm_roadgfx::MAX_OFFSET_M + 1e-9);
+    assert!(s.ring_circles + s.ring_ellipses > 20, "Poznań has many roundabouts");
     // Shape check of every junction: no spikes, corners on their kerbs, no fold-over outside the roads.
     for issue in &mesh.junction_issues {
         let [lon, lat] = mesh.projection.to_lonlat(issue.centre);

@@ -1,10 +1,10 @@
 # bandicroc.traffic: Road Hierarchy Traffic Simulator
 
-An educational Windows desktop app. Users learn **why road hierarchy matters** by seeing how network design causes or prevents congestion, using a real city imported from OpenStreetMap (test city: Poznań) and a proper four-step travel demand model.
+A relaxing, professional educational game for Windows (D33). You learn traffic engineering jargon as you play: import a city from OpenStreetMap (test city: Poznań) or build your own, paint zones, build and change roads, and see whether your corrections fix the traffic and **why**. Teaching the road hierarchy (road classes) is a main goal.
 
-**Priorities, in order:** (1) correct simulation, (2) educational value, (3) performance on weak hardware, (4) visuals.
+**Priorities, in order:** (1) learning content (clickable terms and formulas, glossary by topic behind a book icon, the road guy who only reacts when clicked, study quiz), (2) looks (a cosy, pretty top-down map), (3) simulation (the real four-step model, simple and readable). The simulation must still be correct maths and smooth on weak hardware; the core loop (paint zones → calculate → see the jam → fix it → see why) is never cut.
 
-**Goal (4 months, MVP by ~2027-02-19):** a bilingual (PL/EN) app with a vocabulary trainer that imports a city from `.osm.pbf`, runs the AM-peak car model, shows V/C and LOS, animates equilibrium flows with GPU particles, explains congestion (select-link, hierarchy diagnostics), lets users edit roads, zoning and buildings and recalculate in seconds, and ships as a Windows installer. It should look like a flat, top-down *Cities: Skylines II* with real traffic engineering maths underneath.
+**Goal (4 months, MVP by ~2027-02-19, ≈ 29 plan weeks):** a bilingual (PL/EN) game with Polish and US road-class modes: a cosy map from any `.osm.pbf`, level choice (Beginner/Student/Professional), a glossary and study quiz (terms + formula maths), road and zone editing on a user-drawn study area, a four-step car model (fixed trips per painted zone, gravity, fixed car share, BPR user equilibrium), V/C and LOS with explanations, flow particles, about eight main puzzles, then a free sandbox; shipped as a Windows installer.
 
 ---
 
@@ -12,12 +12,12 @@ An educational Windows desktop app. Users learn **why road hierarchy matters** b
 
 | File | Holds | Read when |
 |---|---|---|
-| `docs/plan.md` | Full build plan: phases, weeks, every step's "You should see" test and "Built" notes, extras E1–E10, cut-line rule | starting or finishing a step |
+| `docs/plan.md` | Build plan (re-planned in D33): vision, phases C/L/V/B/S/G, every step's "You should see" test and "Built" notes, extras, cut rule | starting or finishing a step |
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
 | `docs/architecture.md` | Tech stack, process/thread model, crate layout, data model, model pipeline, junctions, large cities, diagnostics, education layer, testing strategy, profile file contents | adding a crate, changing the pipeline or a subsystem |
 | `docs/parameters.md` | Every model and drawing parameter with value, source and status (draft/verified/calibrated) | adding or changing any value |
-| `docs/decisions.md` | Full decision log D1–D32 with reasons | making a decision (next: D33) or questioning an old one |
-| `docs/road-graphics.md` | Design of the road mesh (`tm-roadgfx`), its drawing layer, base map smoothing, debugging, open points for 1.3b/1.3c | working on map drawing |
+| `docs/decisions.md` | Full decision log D1–D38 with reasons | making a decision (next: D39) or questioning an old one |
+| `docs/road-graphics.md` | Design of the road mesh (`tm-roadgfx`), its drawing layer, base map smoothing, debugging, open points for 1.3b/1.3c (the new road system `tm-roads` is described in its crate docs and `docs/plan.md` C2) | working on map drawing |
 | `docs/open-items.md` | Open questions, assumptions, missing source documents | planning, or when a source/value is unclear |
 | `data/glossary/terms.json` | Glossary (PL/EN, levels 1–5), validated by `glossary.schema.json` | adding terms for a new concept |
 | `data/profiles/pl.json` | Poland profile (classes, speeds, capacities, OSM rules, LOS bounds, drawing values) | country-specific values |
@@ -45,12 +45,13 @@ Section numbers used in older text (§2 requirements, §3 architecture, §4.2–
 
 ## Requirements in brief (details: `docs/requirements.md`)
 
-- **Audience:** students first; the general public reach that level through the **vocabulary trainer**. **Fully bilingual PL/EN**, switchable without a restart.
+- **Audience:** everyone, professional in tone; the user picks Beginner/Student/Professional, and the main puzzles teach real professional jargon. **Fully bilingual PL/EN**, switchable without a restart.
+- **Learning layer:** clickable terms and formulas (explanation, connected terms, simple picture); book icon → glossary by topic; the road guy gives hints only when clicked, never pops up; opening either never resets the map; study quiz mixing term and maths questions.
 - **Platform:** Windows 10/11 (Tauri), smooth on **low-end school laptops** (iGPU, 4–8 GB RAM); heavy work in background threads; no crashes, autosave.
-- **Model:** four-step (generation by purpose, gravity distribution, mode choice, user-equilibrium assignment) with periods, external traffic, freight and junction delays; MVP = AM peak, cars, fixed car share per purpose. Recalculation after an edit in seconds.
-- **Country profiles:** Poland first (classes A, S, GP, G, Z, L, D per *Warunki techniczne*), USA later; the core is profile-agnostic.
+- **Model (MVP):** four-step on a user-drawn study area: painted zones generate fixed trips per zone type, gravity distribution, fixed car share, BPR user-equilibrium assignment; particles show flows; colours **and numbers** explain congestion. Periods, mode choice, freight, junction delay, building-based demand are extras. Recalculation in seconds.
+- **Country profiles:** Poland (classes A, S, GP, G, Z, L, D per *Warunki techniczne*) and USA (FHWA classes) both in the MVP; the core is profile-agnostic.
 - **Colour accessibility (the user is partly colour-blind, teal/green):** every colour customisable with tested presets (Default, Deuteranopia, Protanopia, Tritanopia); never colour alone (width, dash pattern, numbers, letters).
-- **Road appearance is very important:** flat city-builder look; one asphalt colour when zoomed in, class colours only at city scale; width from real lanes; thin kerb outline; Polish markings; smooth geometry; no artefacts (blobs, seams, spikes, outlines inside junctions); bridges drawn level by level; roundabouts as rings; lane editing in the MVP; turn lanes with E1.
+- **Looks (cosy map, built first):** warm, pretty, flat top-down; grey asphalt (one colour when zoomed in, class colours only at city scale); width from real lanes; thin kerb outline; markings white in PL mode, yellow centre + white lane/edge lines in US mode; sidewalks on residential roads; generalised geometry that keeps the real shape; roundabouts as best-fit circles or ellipses; no artefacts (blobs, seams, spikes, outlines inside junctions); bridges drawn level by level; lane editing in the MVP.
 
 ## Architecture in brief (details: `docs/architecture.md`)
 
@@ -64,6 +65,12 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 - D13/D18 bilingual from the start: Rust message keys, automated key and hard-coded-text checks.
 - D19/D21 colour palettes computed and tested for colour-vision deficiencies; customisable per theme.
 - D25 profiles loaded and validated in Rust with bilingual field-level errors. D26/D28 OSM import and classification rules (official tag → road number → category → OSM type, lane upgrade, route continuity, ramps).
+- D35 road consistency: real levels only, lane rule with turn lanes, common join points, geometry checks.
+- D34 road geometry: spines through junctions, one lane width, design-value tapers without bulges, centreline within 1.5 m of OSM, fitted roundabouts, profile-driven markings, bridge shadows (format BCR5).
+- D33 re-plan: relaxing professional learning game; learning → looks → simulation; cosy map first; painted zones + study area; US mode in the MVP; many model features moved to extras.
+- D37 regulation cross-sections and markings (PL WT 2022, Dz.U. 2019 poz. 2311 annex 2), lane limits as warnings, tidying for robust junctions.
+- D36 road system first: a clean road model (`tm-roads`) checked in a Sandbox, OSM roads converted into it later (C4); edits are stateless (model + edit → model).
+- D38 lane-level connections: a road can continue some lanes of a road end; clean splits/merges with P-21 gores and island noses; snapping by kind (Alt off); the drawing preview is the real result from Rust (ghost, red with the reason).
 - D31 road graphics built in Rust as triangles (strokes, tapers, junction shapes, outward vectors) and drawn by a custom deck.gl layer; +1 week in Phase 1. D32 junction shapes per node with an independent shape check (Poznań: 0 failures); one asphalt colour in the detailed view.
 
 ## Conventions
@@ -76,19 +83,31 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 
 - Prerequisites (verified 2026-10-20): Rust 1.99 (MSVC), VS Build Tools (C++), Node 24 / npm 11, WebView2, Git. Branch `main`; commit identity in the repo-local Git config.
 - `npm install` once; `npm run tauri dev` runs the app with hot reload (Vite on port 1420 + Rust shell).
-- **Desktop shortcut** "bandicroc.traffic (dev)": runs `scripts/dev-launch.ps1` with a hidden console; output in `target/dev-launch.log`; if the app is already running or the start fails, a PL/EN message box appears and the log opens. Recreate with `powershell -ExecutionPolicy Bypass -File scripts\create-desktop-shortcut.ps1`.
+- **Desktop shortcut** "bandicroc.traffic (dev)": runs `scripts/dev-launch.ps1` with a hidden console; output in `target/dev-launch.log`; before starting it frees port 1420 (a leftover Vite/bandicroc dev server is stopped; anything else holding the port is named in a PL/EN message); if the app is already running or the start fails, a PL/EN message box appears and the log opens. `-PortCheckOnly` only frees the port and prints the result. **Always stop a browser-preview dev server when done with it.** Recreate with `powershell -ExecutionPolicy Bypass -File scripts\create-desktop-shortcut.ps1`.
 - Tests: `cargo test --workspace` (core), `npm test` (UI, Vitest: also i18n key parity, hard-coded text, palette and schema checks), `npx tsc --noEmit` (types), `cargo clippy --workspace --all-targets`.
 - **Real-data test:** `osm/` (not in Git) holds `Poznan.osm.pbf` (BBBike, ODbL). `cargo test -p tm-osm --release -- --ignored --nocapture` imports it, prints stats and timing, checks A2/S5/S11 classes, builds the road mesh, **fails if any junction shape fails the shape check**, and writes `osm/Poznan.mesh.bin`, `Poznan.info.json`, `Poznan.basemap.json` for the browser preview (dev hook `window.__bandicroc.loadCity(mesh, info, baseMap)`, files from `/@fs/D:/.dev/bandicroc.traffic/osm/`).
-- Junction debugging: `cargo run -p tm-osm --release --example junction -- osm/Poznan.osm.pbf <osm way id> [--all]`. Classification debugging: `--example inspect -- osm/Poznan.osm.pbf "<road name>"`.
+- Junction debugging: `cargo run -p tm-osm --release --example junction -- osm/Poznan.osm.pbf <osm way id> [--all]`. Anything seen on the map: `--example near -- osm/Poznan.osm.pbf <lon> <lat> [radius_m] [--sections]` (edges and drawn pieces around a point). Classification debugging: `--example inspect -- osm/Poznan.osm.pbf "<road name>"`.
 - City cache: `%LOCALAPPDATA%\com.bandicroc.traffic\cache\networks\*.network` (safe to delete; bump `NETWORK_FORMAT_VERSION` in `tm-network` when the cached data changes).
 - Log file: `%LOCALAPPDATA%\com.bandicroc.traffic\logs\bandicroc.log` (Rust and UI errors, panics with backtrace).
 - `npm run tauri build`: NSIS installer with the WebView2 offline installer.
 - Layout: root `Cargo.toml` = workspace (`src-tauri` + `crates/*`), dependencies and `tm-osm`/`tm-roadgfx` built with `opt-level = 2` in dev; root `package.json` + `vite.config.ts` build `ui/` into `dist/`; data in `data/` (profiles, i18n, glossary).
 
+## Working as an AI assistant (Claude Code, GitHub Copilot or any other)
+
+- This file is the one source of instructions. `AGENTS.md` and `.github/copilot-instructions.md` are copies made by `node scripts/sync-agent-instructions.mjs`; edit only `CLAUDE.md`, then run the script (`npm test` fails while the copies differ).
+- The user is partly colour-blind (teal/green), not a programmer, and checks every step by running the app. Explain decisions in plain words, show results as images, and never say a step is done before the user confirms it.
+- Read only the docs a step needs (documentation map above). Log decisions in `docs/decisions.md`, values in `docs/parameters.md`, step notes in `docs/plan.md`, and keep "Current status" below up to date.
+- Seeing the roads without the app: `cargo run -p tm-roads --release --example render` draws every Sandbox case to `target/screenshots/sandbox/*.png` with its problem count (env `ONLY=<prefix>` for some cases, `SCALE`, `VIEW`; `-- model.json` for a saved model). `--example junctions -- model.json` prints junctions and problem markings. Look at the images before reporting a drawing change.
+- The browser preview (`npm run dev`, port 1420) runs the UI with a dev-only bridge to the Rust core (`scripts/vite-core-bridge.ts`); dev hooks: `window.__sandbox` (edits, tools, `pointerMove`, `mapClick`), `window.__map`, `window.__bandicroc.loadCity(...)`. **Always stop it when done**: a leftover server on port 1420 blocks the user's desktop launcher.
+- Before every commit: `cargo fmt --all`, `cargo clippy --workspace --all-targets` (no warnings), `cargo test --workspace`, `npm test`, `npx tsc --noEmit`. Commit only when the user asks; the remote is `origin` (github.com/fifilafufu/bandicroc.traffic, private), branch `main`.
+
 ## Current status
 
-- **Done (confirmed by the user):** Phase 0 (0.1–0.5), step 1.1 Poland profile.
-- **Built and partly confirmed ("the import works"), committed with 1.3a:** step 1.2 offline OSM import + local cache + base map + classification fixes.
-- **Current step: 1.3a Clean road surfaces** (user's road-appearance requirement; plan impact in `docs/plan.md`, D31). Second round done after the user's check: junction spike fixed (per-node shapes + shape check, Poznań 0 failures), one asphalt colour in the detailed view, roads flow into junctions, smoothed base map with metric river widths, stronger dark-mode kerb. All tests, clippy and the type check pass; checked in the browser preview. **Waiting for the user's check in the app window.**
-- **Next:** 1.3b Polish road markings and roundabouts → 1.3c lane editing → 1.4 buildings and land use → 1.5 project file → 1.6 network checks → Phase 2 (assignment engine).
-- **Timeline:** Phase 1 = weeks 3–5 of 18 on paper (17-week budget), covered by time gained before the planned start (2026-10-26); cut-line checks at the end of weeks 7, 10 and 14.
+- **Re-planned on 2026-10-26 (D33).** New phases in `docs/plan.md`: C cosy map → L learning layer → V shapes + US mode → B building → S simulation → G puzzles + release.
+- **Done before the re-plan (confirmed by the user):** Phase 0 (0.1–0.5), step 1.1 Poland profile. **Built, partly confirmed:** 1.2 offline OSM import + cache + base map; 1.3a clean road surfaces (continued as C1).
+- **C1 Grey asphalt and a cosy palette:** built; the user approved the colours.
+- **C2-old (OSM road drawing) paused by D36** after the user's third check (messy junctions, lanes not lining up). New order: **C2 clean road system (`tm-roads`) → C3 Sandbox → C4 OSM roads converted into the same model** (only after the user confirms the Sandbox).
+- **C2 + C3 second round (D37) built:** regulation cross-sections and markings, flow arrows, lane-limit warning, robust junctions (`tidy`), sharper shadows. Debug tools: `--example render [-- model.json]`, `--example junctions -- model.json`.
+- **Current step: C2 + C3 built, waiting for the user's check** in the app window (City/Sandbox switch in the top bar). All tests, clippy and the type check pass; the Sandbox cases render with 0 geometry problems (`cargo run -p tm-roads --release --example render` → `target/screenshots/sandbox/`). Third round (D38) built: lane-level connections with clean splits and merges (P-21 gores, island noses), snapping toolbar with Alt, ghost preview from Rust (`sandbox_preview`, `sandbox_info`). Launcher fix (port 1420) still to be tested by the user.
+- **Next:** C4 OSM conversion → C5 sidewalks → C6 buildings, land use and trees → Phase L.
+- **Timeline:** ≈ 29 plan weeks to ~2027-02-19 (the user does a plan week in about 4 days); checks at the end of plan weeks 10, 16 and 22.

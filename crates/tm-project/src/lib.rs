@@ -110,6 +110,7 @@ mod tests {
                 class_source: ClassSource::Category,
                 upgrade: ClassUpgrade::None,
                 ramp: false,
+                roundabout: false,
                 layer: 0,
                 area: Area::Urban,
                 length_m: 680.0,

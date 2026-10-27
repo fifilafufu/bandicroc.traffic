@@ -103,7 +103,7 @@ fn import(app: &AppHandle, path: &Path, ctx: &JobContext) -> Result<Message, Job
 
 fn road_mesh(network: &Network, profile: &tm_profile::Profile) -> Vec<u8> {
     let started = Instant::now();
-    let mesh = tm_roadgfx::build(network, &tm_roadgfx::ClassStyle::from_profile(profile, &network.class_keys));
+    let mesh = tm_roadgfx::build(network, &tm_roadgfx::Style::from_profile(profile, &network.class_keys));
     let bytes = mesh.to_bytes();
     let s = mesh.stats;
     log::info!(

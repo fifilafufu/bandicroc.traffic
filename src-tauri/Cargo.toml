@@ -27,3 +27,4 @@ tm-osm = { version = "0.1.0", path = "../crates/tm-osm" }
 tm-profile = { version = "0.1.0", path = "../crates/tm-profile" }
 tm-project = { version = "0.1.0", path = "../crates/tm-project" }
 tm-roadgfx = { path = "../crates/tm-roadgfx" }
+tm-roads = { path = "../crates/tm-roads" }

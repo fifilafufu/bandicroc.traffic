@@ -35,10 +35,59 @@ export interface RoadClass {
     widthPx: number;
     color: { light: string; dark: string };
     laneMarkings: boolean;
-    laneWidthM: number;
+    centreLine: "none" | "single" | "double";
+    edgeLines: boolean;
     kerbRadiusM: number;
     curveRadiusM: number;
-    taperLengthM: number;
+    taperRatio: number;
+    laneLine: "long" | "short";
+    crossSection: {
+      laneWidthM: number;
+      shoulderM: number;
+      innerShoulderM: number;
+      medianM: number;
+      carriageways: "single" | "dualWhenMultilane" | "dual";
+    };
+    /** Most lanes per direction the regulation allows (two-way road), and on a one-way road. */
+    maxLanesPerDirection: number;
+    maxLanesOneWay: number;
+  };
+}
+
+export type MarkingColor = "white" | "yellow";
+
+export interface DashedLine {
+  code: string;
+  widthM: number;
+  dashM: number;
+  gapM: number;
+}
+
+export interface ExcludedArea {
+  code: string;
+  stripeM: number;
+  gapM: number;
+  slope: number;
+}
+
+export interface Drawing {
+  laneWidthM: number;
+  markings: {
+    lines: {
+      laneLong: DashedLine;
+      laneShort: DashedLine;
+      laneDrop: DashedLine;
+      junctionLane: DashedLine;
+      junctionCentre: DashedLine;
+      junctionEdge: DashedLine;
+      centre: { code: string; widthM: number; spacingM: number };
+      edge: { code: string; widthM: number };
+      giveWay: { code: string; baseM: number; heightM: number; gapM: number };
+      /** Excluded areas (gores): narrow and wide variants; stripes run at 1 : slope. */
+      excludedNarrow: ExcludedArea;
+      excludedWide: ExcludedArea;
+    };
+    colors: { lane: MarkingColor; edge: MarkingColor; centre: MarkingColor; oneWayLeftEdge: MarkingColor };
   };
 }
 
@@ -66,6 +115,7 @@ export interface Profile {
   adminCategories: { id: string; name: LocalizedText; osmCategory: string[]; refPattern: string; standardClass: string }[];
   osmClassification: { categoryTag: string; rules: OsmRule[] };
   los: { metric: "vc"; upperBounds: Record<LosBoundedLevel, number> };
+  drawing: Drawing;
 }
 
 export interface ProfileState {
