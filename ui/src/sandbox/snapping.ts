@@ -120,8 +120,11 @@ export function slotAt(port: Port, lane: number, lanes: number): { slot: LaneSlo
 export function slotCentre(port: Port, slot: LaneSlot): V2 {
   const n = port.lanes.length;
   const last = slot.first + slot.count - 1;
-  const left = slot.first === 0 ? port.edgeLeft : port.lanes[slot.first]!.left;
-  const right = last === n - 1 ? port.edgeRight : port.lanes[last]!.right;
+  // A road continuing these lanes keeps the road's shoulder on its inner sides too
+  // (as tm_roads::ports::slice_straight).
+  const shoulder = Math.max(port.edgeLeft - (port.lanes[0]?.left ?? port.edgeLeft), (port.lanes[n - 1]?.right ?? port.edgeRight) - port.edgeRight);
+  const left = slot.first === 0 ? port.edgeLeft : port.lanes[slot.first]!.left + shoulder;
+  const right = last === n - 1 ? port.edgeRight : port.lanes[last]!.right - shoulder;
   return add(port.origin, mul(port.side, (left + right) / 2));
 }
 
@@ -168,8 +171,9 @@ export function joinAt(p: V2, port: Port, lanes: number, leaving: boolean, chose
   if (lanes < n || used) {
     const { slot, valid } = edgeSlot(port, lanes, pick);
     const last = slot.first + slot.count - 1;
-    const l = slot.first === 0 ? port.edgeLeft : port.lanes[slot.first]!.left;
-    const r = last === n - 1 ? port.edgeRight : port.lanes[last]!.right;
+    const shoulder = Math.max(port.edgeLeft - port.lanes[0]!.left, port.lanes[n - 1]!.right - port.edgeRight);
+    const l = slot.first === 0 ? port.edgeLeft : port.lanes[slot.first]!.left + shoulder;
+    const r = last === n - 1 ? port.edgeRight : port.lanes[last]!.right - shoulder;
     return { ...none, at: slotCentre(port, slot), slot: { port, slot, valid }, join: join(pick, { centre: (l + r) / 2, half: (l - r) / 2 }, valid) };
   }
   // The new road is wider: it sits beside the road end, flush with the chosen edge; seen from its

@@ -70,8 +70,19 @@ export interface ExcludedArea {
   slope: number;
 }
 
+export interface Ramps {
+  rampDesignSpeedKmh: number;
+  mergeSpeedShare: number;
+  accelerationMps2: number;
+  decelerationMps2: number;
+  decelerationFastMps2: number;
+  fastClasses: string[];
+  tapers: { minDesignSpeedKmh: number; lengthM: number }[];
+}
+
 export interface Drawing {
   laneWidthM: number;
+  ramps: Ramps;
   markings: {
     lines: {
       laneLong: DashedLine;

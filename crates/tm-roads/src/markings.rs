@@ -108,13 +108,15 @@ pub fn chain_markings(c: &Chain, a: f64, b: f64, style: &Style) -> Vec<Marking> 
         // Lane lines, anchored at the inner side of each direction's lanes; the line next to a
         // lane that appears or ends nearby is P-1c.
         for (left, most) in [(true, near_max(c, pi, |q| q.left)), (false, near_max(c, pi, |q| q.right))] {
+            // The line next to an added acceleration or deceleration lane is P-1c all along.
+            let added = if left { p.added_left } else { p.added_right };
             for k in 1..most {
                 let kf = f64::from(k);
                 lines.push(Box::new(move |s, sec| {
                     let zone = if left { sec.lanes_l } else { sec.lanes_r };
                     (kf * sec.lane_w < zone - LANE_FORMED * sec.lane_w).then(|| {
                         let fewest = near_min(c, pi, s, if left { |q: &Piece| q.left } else { |q: &Piece| q.right });
-                        let kind = if k >= fewest { drop_kind } else { lane_kind };
+                        let kind = if k >= fewest || (added && k + 1 == most) { drop_kind } else { lane_kind };
                         let o = sec.offsets();
                         (if left { o[2] + kf * sec.lane_w } else { o[5] - kf * sec.lane_w }, kind)
                     })

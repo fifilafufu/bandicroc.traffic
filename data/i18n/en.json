@@ -212,7 +212,8 @@
       "displayGeometry": "Road shape on the map",
       "markings": "Road markings",
       "crossSection": "Cross-section (lanes, shoulders, median)",
-      "laneLimits": "Lanes allowed per class"
+      "laneLimits": "Lanes allowed per class",
+      "ramps": "Ramps (acceleration and deceleration lanes)"
     },
     "error": {
       "syntax": "The profile file {{file}} has a syntax error at line {{line}}, column {{column}}.",
@@ -234,7 +235,8 @@
       "badColor": "The colour in {{field}} in the profile file {{file}} must be written as #RRGGBB.",
       "upgradeNotHigher": "The class upgrade rule in {{field}} in the profile file {{file}} must lead to a class higher than the original one.",
       "negative": "The field {{field}} in the profile file {{file}} must not be negative.",
-      "maxLanes": "The most lanes per direction in {{field}} (profile file {{file}}) must be at least the class's standard number of lanes, and a one-way road must allow at least one lane."
+      "maxLanes": "The most lanes per direction in {{field}} (profile file {{file}}) must be at least the class's standard number of lanes, and a one-way road must allow at least one lane.",
+      "rampTapers": "The taper rules for ramps must go from the highest speed down and end with one for every speed (0 km/h)."
     }
   },
   "import": {
@@ -380,7 +382,9 @@
       "badSlot": "Those lanes are not at that road end; point at its lanes again.",
       "laneTaken": "Another road already continues from these lanes.",
       "alignNoEnd": "Aligning to an edge needs the free end of a narrower road right here.",
-      "laneDirections": "These lanes run the other way: the roads cannot be aligned on this edge. Try the other edge or centred."
+      "laneDirections": "These lanes run the other way: the roads cannot be aligned on this edge. Try the other edge or centred.",
+      "rampRoom": "Too little road for this ramp: its added lane and taper need {{need}} m of road beyond this point.",
+      "rampShort": "This ramp leaves the road where its lane ends, {{need}} m along: draw it at least that far."
     },
     "snap": {
       "title": "Snapping",
@@ -427,6 +431,9 @@
       "centre": "Centred",
       "right": "Aligned to the right edge",
       "tab": "Tab: other alignment"
-    }
+    },
+    "rampTaper": "Ramp taper (m)",
+    "rampTaperNote": "A one-way road meeting a road at a shallow angle from the right becomes a ramp with an extra lane; this is the length over which that lane narrows or widens. The Polish guideline (WR-D-32-2) asks for 50 m, 75 m on roads designed for 100–110 km/h and 100 m above that.",
+    "rampAbout": "What is a ramp?"
   }
 }

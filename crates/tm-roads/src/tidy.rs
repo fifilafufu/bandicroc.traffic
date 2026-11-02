@@ -171,6 +171,8 @@ fn split(m: &mut RoadModel, id: u32, d: f64) -> u32 {
         props: road.props.clone(),
         start_slot: None,
         end_slot: road.end_slot,
+        added_lane: road.added_lane,
+        taper_m: road.taper_m,
     });
     crate::edit::move_slots(m, id, new_id);
     node

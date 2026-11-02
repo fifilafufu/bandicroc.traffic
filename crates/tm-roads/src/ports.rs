@@ -139,6 +139,17 @@ pub fn ports(model: &RoadModel, chains: &[Chain]) -> Vec<Port> {
 
 /// The slice of a port a slot takes, or None if the slot does not fit the port.
 pub fn slice(port: &Port, slot: &LaneSlot) -> Option<Slice> {
+    slice_with(port, slot, false)
+}
+
+/// The slice of a branch that continues the road straight on: it has the road's shoulder on its
+/// inner sides too (overlapping its neighbours), so its cross-section already matches its own
+/// and its outer edge runs on without a bump.
+pub fn slice_straight(port: &Port, slot: &LaneSlot) -> Option<Slice> {
+    slice_with(port, slot, true)
+}
+
+fn slice_with(port: &Port, slot: &LaneSlot, straight: bool) -> Option<Slice> {
     let n = port.lanes.len();
     let (first, count) = (slot.first as usize, slot.count as usize);
     if count == 0 || first + count > n {
@@ -152,21 +163,24 @@ pub fn slice(port: &Port, slot: &LaneSlot) -> Option<Slice> {
     }
     let left = if first == 0 { port.edge_left } else { lanes[0].left };
     let right = if first + count == n { port.edge_right } else { lanes[count - 1].right };
+    let shoulder = if straight { port.section.shoulder_l.max(port.section.shoulder_r) } else { 0.0 };
+    let (outer_l, outer_r) =
+        (if first == 0 { left } else { left + shoulder }, if first + count == n { right } else { right - shoulder });
     let lw = port.section.lane_w;
     // The gap between the inbound and outbound lanes of the slot (a median), if any.
     let middle = if inbound > 0 && inbound < count { lanes[inbound - 1].right - lanes[inbound].left } else { 0.0 };
     let section = Section {
-        shoulder_l: left - lanes[0].left,
+        shoulder_l: outer_l - lanes[0].left,
         lanes_l: inbound as f64 * lw,
         inner_l: 0.0,
         median: middle.max(0.0),
         inner_r: 0.0,
         lanes_r: (count - inbound) as f64 * lw,
-        shoulder_r: lanes[count - 1].right - right,
+        shoulder_r: lanes[count - 1].right - outer_r,
         lane_w: lw,
     };
     Some(Slice {
-        centre: port.origin + port.side * ((left + right) / 2.0),
+        centre: port.origin + port.side * ((outer_l + outer_r) / 2.0),
         left,
         right,
         inbound: inbound as u8,

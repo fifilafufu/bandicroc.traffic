@@ -5,6 +5,7 @@
 //! snap distance) joins it there, and a road that crosses another road on the same level makes a
 //! junction at the crossing. A road on another level (a bridge or tunnel) passes over or under.
 
+use crate::chain::Section;
 use crate::geom::{V2, cumulative, segment_cross};
 use crate::model::{Arc, LaneSlot, Node, PathRef, Road, RoadModel, RoadProps, Seg, path_through};
 use crate::style::Style;
@@ -51,6 +52,10 @@ pub enum Edit {
         start_align: Option<Align>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         end_align: Option<Align>,
+        /// When the road becomes a ramp: the taper of its added lane in metres (else the
+        /// profile's value for the road's speed).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ramp_taper_m: Option<f64>,
     },
     /// A roundabout ring (counter-clockwise, right-hand traffic). Roads on the same level that
     /// cross the ring are joined to it and their pieces inside the ring removed.
@@ -98,6 +103,8 @@ pub enum Align {
 struct Ends {
     slots: [Option<LaneSlot>; 2],
     align: [Option<Align>; 2],
+    /// A ramp's taper (metres), if the user chose one.
+    taper: Option<f64>,
 }
 
 pub fn apply(model: &RoadModel, edit: &Edit, style: &Style) -> Result<EditOutcome, Message> {
@@ -105,9 +112,10 @@ pub fn apply(model: &RoadModel, edit: &Edit, style: &Style) -> Result<EditOutcom
     let mut m = model.clone();
     let mut created = Vec::new();
     match edit {
-        Edit::AddRoad { points, props, snap_m, start_slot, end_slot, start_align, end_align } => {
+        Edit::AddRoad { points, props, snap_m, start_slot, end_slot, start_align, end_align, ramp_taper_m } => {
             check_props(props, class_keys)?;
-            let ends = Ends { slots: [*start_slot, *end_slot], align: [*start_align, *end_align] };
+            let taper = ramp_taper_m.map(|t| t.clamp(MIN_RAMP_TAPER_M, MAX_RAMP_TAPER_M));
+            let ends = Ends { slots: [*start_slot, *end_slot], align: [*start_align, *end_align], taper };
             created = add_road(&mut m, points, props, snap_m.max(0.0), ends, style)?;
         }
         Edit::AddRoundabout { centre, radius_m, props } => {
@@ -209,6 +217,8 @@ fn split_road(m: &mut RoadModel, id: u32, d: f64) -> u32 {
         props: road.props.clone(),
         start_slot: None,
         end_slot: road.end_slot,
+        added_lane: road.added_lane,
+        taper_m: road.taper_m,
     });
     move_slots(m, id, new_id);
     node
@@ -289,7 +299,8 @@ fn add_road(
         for (k, slot) in slots.into_iter().enumerate() {
             let Some(slot) = &slot else { continue };
             let port = crate::ports::port_of(&ports, slot).ok_or_else(|| Message::new("sandbox.error.noPort"))?;
-            let sl = crate::ports::slice(port, slot).ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
+            // Placed where a road continuing these lanes straight on starts (tm_roads::ports::slice_straight).
+            let sl = crate::ports::slice_straight(port, slot).ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
             if port.lanes[slot.first as usize..(slot.first + slot.count) as usize].iter().any(|l| l.used_by.is_some()) {
                 return Err(Message::new("sandbox.error.laneTaken"));
             }
@@ -329,6 +340,18 @@ fn add_road(
             props.level = port.level;
             slot_nodes[k] = Some(add_node(m, port.origin));
             aligned[k] = Some((align, port.clone()));
+        }
+    }
+    // A one-way road meeting another road at a shallow angle, in its direction of travel and on the
+    // right of its traffic, joins (or leaves) it as a ramp along an added lane, not at a junction.
+    let mut ramps: [Option<RampPlan>; 2] = [None, None];
+    for k in 0..2 {
+        if slots[k].is_some() || ends.align[k].is_some() || slot_nodes[k].is_some() {
+            continue;
+        }
+        if let Some(plan) = ramp_plan(m, &pts, k == 1, &props, snap, ends.taper, style)? {
+            slot_nodes[k] = Some(add_node(m, pts[if k == 0 { 0 } else { last }]));
+            ramps[k] = Some(plan);
         }
     }
     let props = &props;
@@ -404,6 +427,8 @@ fn add_road(
             props: props.clone(),
             start_slot: if created.is_empty() { slots[0] } else { None },
             end_slot: None,
+            added_lane: false,
+            taper_m: None,
         });
         created.push(id);
         from = node;
@@ -419,6 +444,8 @@ fn add_road(
         props: props.clone(),
         start_slot: if created.is_empty() { slots[0] } else { None },
         end_slot: slots[1],
+        added_lane: false,
+        taper_m: None,
     });
     created.push(id);
     for (k, a) in aligned.into_iter().enumerate() {
@@ -426,7 +453,214 @@ fn add_road(
         let road = if k == 0 { created[0] } else { id };
         align_beside(m, road, k == 1, align, &narrow, style)?;
     }
+    for (k, plan) in ramps.into_iter().enumerate() {
+        let Some(plan) = plan else { continue };
+        let ramp = if k == 0 { created[0] } else { id };
+        build_ramp(m, ramp, k == 1, plan, style)?;
+    }
     Ok(created)
+}
+
+/// Ramps meet a road at most this many degrees from its direction.
+pub const RAMP_MAX_DEG: f64 = 30.0;
+/// …no closer than this (metres) to the road's ends.
+const RAMP_END_GAP_M: f64 = 2.0;
+/// An off-ramp's far end lies at least this far (metres) beyond where it leaves the road.
+const RAMP_MIN_ON_M: f64 = 15.0;
+/// The taper a user may choose for a ramp's added lane (metres).
+pub const MIN_RAMP_TAPER_M: f64 = 10.0;
+pub const MAX_RAMP_TAPER_M: f64 = 150.0;
+
+/// A ramp's road end on another road: the road, the distance along it, and whether the ramp's
+/// traffic runs in the road's direction.
+#[derive(Debug, Clone, Copy)]
+struct RampPlan {
+    road: u32,
+    d: f64,
+    forward: bool,
+    taper: f64,
+}
+
+/// Is the end (`at_end`) of a new road drawn through `pts` a ramp joining (or leaving) another
+/// road? An error when it is one but the road has too little room for its added lane.
+fn ramp_plan(
+    m: &RoadModel,
+    pts: &[V2],
+    at_end: bool,
+    props: &RoadProps,
+    snap: f64,
+    taper: Option<f64>,
+    style: &Style,
+) -> Result<Option<RampPlan>, Message> {
+    // Only one-way roads (traffic in the drawing direction) become ramps.
+    if props.lanes_backward > 0 || props.lanes_forward == 0 || pts.len() < 2 {
+        return Ok(None);
+    }
+    let n = pts.len();
+    let (p, q) = if at_end { (pts[n - 1], pts[n - 2]) } else { (pts[0], pts[1]) };
+    // The direction of travel at that end.
+    let travel = if at_end { (p - q).norm() } else { (q - p).norm() };
+    if m.nodes.iter().any(|node| (node.at - p).len() <= snap.max(RAMP_END_GAP_M)) {
+        return Ok(None);
+    }
+    let best = m
+        .roads
+        .iter()
+        .filter(|r| r.props.level == props.level)
+        .map(|r| {
+            let path = m.path(r);
+            let (d, x) = path.closest(p);
+            (r, d, x, path.length())
+        })
+        .filter(|&(r, _, x, _)| {
+            let hw =
+                Section::of(style, style.class_index(&r.props.class), r.props.lanes_backward, r.props.lanes_forward)
+                    .total()
+                    / 2.0;
+            (x - p).len() <= hw.max(snap)
+        })
+        .min_by(|a, b| (a.2 - p).len().total_cmp(&(b.2 - p).len()));
+    let Some((r, d, x, len)) = best else { return Ok(None) };
+    if d < RAMP_END_GAP_M || d > len - RAMP_END_GAP_M {
+        return Ok(None);
+    }
+    let path = m.path(r);
+    let tangent = (path.point_at((d + 0.5).min(len)) - path.point_at((d - 0.5).max(0.0))).norm();
+    let cos_max = RAMP_MAX_DEG.to_radians().cos();
+    let forward = if travel.dot(tangent) >= cos_max {
+        true
+    } else if travel.dot(-tangent) >= cos_max {
+        false
+    } else {
+        return Ok(None);
+    };
+    let dir = if forward { tangent } else { -tangent };
+    let lanes = if forward { r.props.lanes_forward } else { r.props.lanes_backward };
+    // The ramp's other end lies on the right of the road's traffic.
+    if lanes == 0 || dir.cross(q - x) >= 0.0 {
+        return Ok(None);
+    }
+    // Both kinds start at the chosen point and run on in the direction of travel: an on-ramp's
+    // acceleration lane then its taper, an off-ramp's taper (the lane opening) then its
+    // deceleration lane, where the ramp leaves.
+    let class = style.class(style.class_index(&r.props.class));
+    let taper = taper.unwrap_or(class.ramp_taper_m);
+    let need = if at_end { class.acceleration_m } else { class.deceleration_m } + taper;
+    let room = if forward { len - d } else { d };
+    if room < need + RAMP_END_GAP_M {
+        return Err(Message::new("sandbox.error.rampRoom").num("need", need.ceil()));
+    }
+    // An off-ramp leaves where its deceleration lane ends: it must still head on from there.
+    if !at_end && (pts[n - 1] - x).dot(dir) < need + RAMP_MIN_ON_M {
+        return Err(Message::new("sandbox.error.rampShort").num("need", (need + RAMP_MIN_ON_M).ceil()));
+    }
+    Ok(Some(RampPlan { road: r.id, d, forward, taper }))
+}
+
+/// Joins the end of `ramp` (its start if not `at_end`) to the road of `plan` along an added lane:
+/// the road is cut around it and the stretch with the added lane drawn as a road of its own
+/// (in the direction of travel, moved sideways so the road's lanes run straight on), with the
+/// road's lanes and the ramp attached to its lanes (lane-level connections, D38).
+fn build_ramp(m: &mut RoadModel, ramp: u32, at_end: bool, plan: RampPlan, style: &Style) -> Result<(), Message> {
+    let main = m.road(plan.road).cloned().ok_or_else(|| unknown(plan.road))?;
+    let class = style.class(style.class_index(&main.props.class));
+    let added = m.road(ramp).map_or(1, |r| r.props.lanes_forward.max(1));
+    let len = if at_end { class.acceleration_m } else { class.deceleration_m };
+    // The stretch with the added lane, along the road: after the ramp joins, before it leaves.
+    let sign = if plan.forward { 1.0 } else { -1.0 };
+    let (a, b) = if at_end {
+        (plan.d, plan.d + sign * len)
+    } else {
+        (plan.d + sign * plan.taper, plan.d + sign * (plan.taper + len))
+    };
+    let (lo, hi) = (a.min(b), a.max(b));
+    let hi_node = split_road(m, plan.road, hi);
+    let lo_node = split_road(m, plan.road, lo);
+    let before = plan.road;
+    let mid = m
+        .roads
+        .iter()
+        .find(|r| r.from == lo_node && r.to == hi_node)
+        .map(|r| r.id)
+        .ok_or_else(|| unknown(plan.road))?;
+    let after = m.roads.iter().find(|r| r.from == hi_node).map(|r| r.id).ok_or_else(|| unknown(plan.road))?;
+    let mid_road = m.road(mid).cloned().ok_or_else(|| unknown(mid))?;
+    // The stretch in the direction of travel, moved to the right of the traffic so that its other
+    // lanes continue the road's lanes exactly.
+    let mut line = m.path(&mid_road).sample();
+    if !plan.forward {
+        line.reverse();
+    }
+    let (n_t, n_o) = if plan.forward {
+        (main.props.lanes_forward, main.props.lanes_backward)
+    } else {
+        (main.props.lanes_backward, main.props.lanes_forward)
+    };
+    let ci = style.class_index(&main.props.class);
+    let shift = (Section::of(style, ci, n_o, n_t + added).total() - Section::of(style, ci, n_o, n_t).total()) / 2.0;
+    let moved: Vec<V2> = (0..line.len())
+        .map(|i| {
+            let t = (line[(i + 1).min(line.len() - 1)] - line[i.saturating_sub(1)]).norm();
+            line[i] - t.left() * shift
+        })
+        .collect();
+    m.roads.retain(|r| r.id != mid);
+    let start = add_node(m, moved[0]);
+    let end = add_node(m, moved[moved.len() - 1]);
+    let with_lane = m.new_id();
+    m.roads.push(Road {
+        id: with_lane,
+        from: start,
+        to: end,
+        path: end_at(path_through(&moved), moved[moved.len() - 1]),
+        props: RoadProps { lanes_forward: n_t + added, lanes_backward: n_o, ..main.props.clone() },
+        start_slot: None,
+        end_slot: None,
+        added_lane: true,
+        taper_m: Some(plan.taper),
+    });
+    // Its start, looking back against the traffic: the added lanes first (they are on the
+    // traffic's right), then the road's lanes. Its end, looking on: the opposite lanes, the
+    // road's lanes, then the added lanes.
+    let rest = n_t + n_o;
+    let start_lanes = LaneSlot { road: with_lane, at_end: false, first: added, count: rest };
+    let end_lanes = LaneSlot { road: with_lane, at_end: true, first: 0, count: rest };
+    let ramp_slot = if at_end {
+        LaneSlot { road: with_lane, at_end: false, first: 0, count: added }
+    } else {
+        LaneSlot { road: with_lane, at_end: true, first: rest, count: added }
+    };
+    // Upstream (in the direction of travel) the road continues into the start, downstream out of
+    // the end.
+    let (up, up_at_end, down, down_at_end) =
+        if plan.forward { (before, true, after, false) } else { (after, false, before, true) };
+    for (road, road_at_end, slot) in
+        [(up, up_at_end, start_lanes), (down, down_at_end, end_lanes), (ramp, at_end, ramp_slot)]
+    {
+        let r = m.roads.iter_mut().find(|r| r.id == road).ok_or_else(|| unknown(road))?;
+        if road_at_end {
+            r.end_slot = Some(slot);
+        } else {
+            r.start_slot = Some(slot);
+        }
+    }
+    // Every attached road end exactly on the middle of its lanes.
+    let ports = crate::ports::ports(m, &crate::chain::chains(m, style));
+    let mut moves = Vec::new();
+    for (road, road_at_end, slot) in
+        [(up, up_at_end, start_lanes), (down, down_at_end, end_lanes), (ramp, at_end, ramp_slot)]
+    {
+        let port = crate::ports::port_of(&ports, &slot).ok_or_else(|| Message::new("sandbox.error.noPort"))?;
+        let sl =
+            if road == ramp { crate::ports::slice(port, &slot) } else { crate::ports::slice_straight(port, &slot) }
+                .ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
+        let node = m.road(road).map(|r| if road_at_end { r.to } else { r.from }).ok_or_else(|| unknown(road))?;
+        moves.push((node, sl.centre));
+    }
+    for (node, at) in moves {
+        move_node(m, node, at);
+    }
+    Ok(())
 }
 
 /// Places the end of `road` (its `to` end if `at_end`) beside the narrower free road end
@@ -461,7 +695,7 @@ fn align_beside(
     for _ in 0..3 {
         let ports = crate::ports::ports(m, &crate::chain::chains(m, style));
         let port = crate::ports::port_of(&ports, &slot).ok_or_else(|| Message::new("sandbox.error.alignNoEnd"))?;
-        let s = crate::ports::slice(port, &slot).ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
+        let s = crate::ports::slice_straight(port, &slot).ok_or_else(|| Message::new("sandbox.error.badSlot"))?;
         let shift = target - s.centre;
         move_node(m, node, node_at(m, node) + shift);
         if let Some(o) = other {
@@ -578,6 +812,8 @@ fn add_roundabout(m: &mut RoadModel, centre: V2, radius: f64, props: &RoadProps)
             props: ring_props.clone(),
             start_slot: None,
             end_slot: None,
+            added_lane: false,
+            taper_m: None,
         });
         created.push(id);
     }
@@ -632,6 +868,7 @@ mod tests {
                 end_slot: None,
                 start_align: None,
                 end_align: None,
+                ramp_taper_m: None,
             },
             &crate::tests::style(),
         )
@@ -699,6 +936,7 @@ mod tests {
                 end_slot: None,
                 start_align: None,
                 end_align: None,
+                ramp_taper_m: None,
             },
             &style,
         );
@@ -714,6 +952,7 @@ mod tests {
                 end_slot: None,
                 start_align: None,
                 end_align: None,
+                ramp_taper_m: None,
             },
             &style,
         );

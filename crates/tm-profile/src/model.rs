@@ -212,6 +212,32 @@ pub struct Drawing {
     /// Drawn width of every lane, so the number of lanes can be read from a road's width.
     pub lane_width_m: f32,
     pub markings: Markings,
+    pub ramps: Ramps,
+}
+
+/// Ramps joining or leaving a road along an added lane (acceleration and deceleration lanes).
+/// Lengths follow from speeds: an acceleration lane is long enough to accelerate from the ramp's
+/// design speed to `mergeSpeedShare` × the road's design speed at `accelerationMps2`; a
+/// deceleration lane the reverse at `decelerationMps2` (`decelerationFastMps2` on `fastClasses`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Ramps {
+    pub ramp_design_speed_kmh: f32,
+    pub merge_speed_share: f32,
+    pub acceleration_mps2: f32,
+    pub deceleration_mps2: f32,
+    pub deceleration_fast_mps2: f32,
+    pub fast_classes: Vec<String>,
+    /// Taper of the added lane by the road's design speed: the first rule (highest first) whose
+    /// minimum speed is reached; the last one must start at 0.
+    pub tapers: Vec<RampTaper>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RampTaper {
+    pub min_design_speed_kmh: u16,
+    pub length_m: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -638,6 +664,33 @@ impl Profile {
         for (name, e) in [("excludedNarrow", &l.excluded_narrow), ("excludedWide", &l.excluded_wide)] {
             for (field, v) in [("stripeM", e.stripe_m), ("gapM", e.gap_m), ("slope", e.slope)] {
                 values.push((format!("drawing.markings.lines.{name}.{field}"), v));
+            }
+        }
+        let r = &self.drawing.ramps;
+        for (field, v) in [
+            ("rampDesignSpeedKmh", r.ramp_design_speed_kmh),
+            ("mergeSpeedShare", r.merge_speed_share),
+            ("accelerationMps2", r.acceleration_mps2),
+            ("decelerationMps2", r.deceleration_mps2),
+            ("decelerationFastMps2", r.deceleration_fast_mps2),
+        ] {
+            values.push((format!("drawing.ramps.{field}"), v));
+        }
+        for (k, t) in r.tapers.iter().enumerate() {
+            values.push((format!("drawing.ramps.tapers[{k}].lengthM"), t.length_m));
+        }
+        if r.merge_speed_share > 1.0 {
+            return Err(err("profile.error.notPositive", "drawing.ramps.mergeSpeedShare".to_owned()));
+        }
+        // Highest speed first, ending with a rule for every speed.
+        let sorted = r.tapers.windows(2).all(|w| w[0].min_design_speed_kmh > w[1].min_design_speed_kmh);
+        if r.tapers.last().is_none_or(|t| t.min_design_speed_kmh != 0) || !sorted {
+            return Err(err("profile.error.rampTapers", "drawing.ramps.tapers".to_owned()));
+        }
+        for (k, class) in r.fast_classes.iter().enumerate() {
+            if !self.road_classes.iter().any(|c| &c.key == class) {
+                return Err(err("profile.error.unknownClass", format!("drawing.ramps.fastClasses[{k}]"))
+                    .with_text("class", class));
             }
         }
         for (name, v) in values {

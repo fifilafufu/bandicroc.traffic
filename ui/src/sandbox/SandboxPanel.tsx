@@ -18,12 +18,15 @@ import {
   redo,
   selectRoad,
   setNewRoadProps,
+  setRampTaper,
   setRingRadius,
   setSnap,
   setSnapOff,
   setTool,
   undo,
   useSandbox,
+  MAX_RAMP_TAPER_M,
+  MIN_RAMP_TAPER_M,
   type Tool,
 } from "./store";
 
@@ -230,6 +233,29 @@ export function SandboxPanel() {
                 }}
               />
             </label>
+          )}
+          {(sb.tool === "road" || sb.tool === "curve") && sb.props.lanesBackward === 0 && (
+            <>
+              <label className="sandbox-field">
+                <span>
+                  <Term id="lane-taper">{t("sandbox.rampTaper")}</Term>
+                </span>
+                <input
+                  type="number"
+                  min={MIN_RAMP_TAPER_M}
+                  max={MAX_RAMP_TAPER_M}
+                  step={5}
+                  value={sb.rampTaperM}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (Number.isFinite(v)) setRampTaper(v);
+                  }}
+                />
+              </label>
+              <p className="sandbox-note" role="note">
+                {t("sandbox.rampTaperNote")} <Term id="on-ramp">{t("sandbox.rampAbout")}</Term>
+              </p>
+            </>
           )}
           <SnapToggles />
         </>

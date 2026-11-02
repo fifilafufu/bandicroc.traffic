@@ -22,7 +22,15 @@ pub struct ClassStyle {
     pub carriageways: Carriageways,
     pub max_lanes_per_direction: u8,
     pub max_lanes_one_way: u8,
+    /// A ramp joining a road of this class: its acceleration lane (parallel stretch, before the
+    /// taper) and, for a ramp leaving it, its deceleration lane; then the taper of the added lane.
+    pub acceleration_m: f64,
+    pub deceleration_m: f64,
+    pub ramp_taper_m: f64,
 }
+
+/// The shortest acceleration or deceleration lane drawn (where the speeds need less or none).
+pub const MIN_SPEED_CHANGE_M: f64 = 30.0;
 
 impl ClassStyle {
     pub const FALLBACK: ClassStyle = ClassStyle {
@@ -39,6 +47,9 @@ impl ClassStyle {
         carriageways: Carriageways::Single,
         max_lanes_per_direction: 2,
         max_lanes_one_way: 2,
+        acceleration_m: MIN_SPEED_CHANGE_M,
+        deceleration_m: MIN_SPEED_CHANGE_M,
+        ramp_taper_m: 50.0,
     };
 
     /// Is a two-way road with these lanes built as two carriageways with a median?
@@ -128,6 +139,25 @@ impl Style {
                 .map(|c| {
                     let d = &c.display;
                     let cs = &d.cross_section;
+                    // Lane lengths from speeds (WR-D-32-2 § 6): v² differences over 2 × rate, with
+                    // speeds in km/h (÷ 3.6²); the road's rural design speed counts.
+                    let r = &profile.drawing.ramps;
+                    let speed = c
+                        .design_speed_kmh
+                        .rural
+                        .as_ref()
+                        .or(c.design_speed_kmh.street.as_ref())
+                        .map_or(f64::from(r.ramp_design_speed_kmh), |s| f64::from(s.standard));
+                    let merge = f64::from(r.merge_speed_share) * speed;
+                    let ramp = f64::from(r.ramp_design_speed_kmh);
+                    let change = (merge * merge - ramp * ramp).max(0.0) / (2.0 * 3.6 * 3.6);
+                    let decel =
+                        if r.fast_classes.contains(&c.key) { r.deceleration_fast_mps2 } else { r.deceleration_mps2 };
+                    let taper = r
+                        .tapers
+                        .iter()
+                        .find(|t| speed >= f64::from(t.min_design_speed_kmh))
+                        .map_or(50.0, |t| f64::from(t.length_m));
                     ClassStyle {
                         kerb_radius_m: f64::from(d.kerb_radius_m),
                         curve_radius_m: f64::from(d.curve_radius_m),
@@ -142,6 +172,9 @@ impl Style {
                         carriageways: cs.carriageways,
                         max_lanes_per_direction: d.max_lanes_per_direction,
                         max_lanes_one_way: d.max_lanes_one_way,
+                        acceleration_m: (change / f64::from(r.acceleration_mps2)).max(MIN_SPEED_CHANGE_M),
+                        deceleration_m: (change / f64::from(decel)).max(MIN_SPEED_CHANGE_M),
+                        ramp_taper_m: taper,
                     }
                 })
                 .collect(),

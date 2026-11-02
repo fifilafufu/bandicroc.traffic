@@ -58,6 +58,15 @@ pub struct Road {
     /// The same for the road's end.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_slot: Option<LaneSlot>,
+    /// The outermost lane on the right of the road's direction is an added acceleration or
+    /// deceleration lane (a ramp joins or leaves there): where a branch does not continue it at a
+    /// road end, it tapers away (or opens) instead of ending in a kerb step, and the line next to
+    /// it is a lane-drop line (P-1c).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub added_lane: bool,
+    /// The taper of the added lane (metres); none: the profile's value for the road's speed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taper_m: Option<f64>,
 }
 
 /// Some lanes of a road's end: lanes are counted from the left looking out of that end (the

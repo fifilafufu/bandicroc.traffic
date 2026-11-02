@@ -30,10 +30,16 @@ export type Tool = "select" | "road" | "curve" | "roundabout" | "split";
 export const TOOL_CLICKS: Record<Tool, number> = { select: 1, road: 2, curve: 3, roundabout: 1, split: 1 };
 
 export const DEFAULT_RING_RADIUS_M = 16;
+/** A ramp's taper: shorter than the guideline's 50–100 m by default (it reads better at Sandbox
+ *  scale); the user can change it (tm_roads MIN_RAMP_TAPER_M … MAX_RAMP_TAPER_M). */
+export const DEFAULT_RAMP_TAPER_M = 30;
+export const MIN_RAMP_TAPER_M = 10;
+export const MAX_RAMP_TAPER_M = 150;
 const HISTORY_LIMIT = 100;
 const MODE_KEY = "bandicroc.mode";
 const MODEL_KEY = "bandicroc.sandbox";
 const SNAP_KEY = "bandicroc.snap";
+const TAPER_KEY = "bandicroc.rampTaper";
 
 /** The pointer while drawing: the snapped position and how it was snapped. */
 export interface Pointer {
@@ -74,6 +80,8 @@ export interface SandboxState {
   /** Properties of new roads. */
   props: RoadProps;
   ringRadiusM: number;
+  /** Taper of a ramp's added lane (metres). */
+  rampTaperM: number;
   snap: SnapSettings;
   /** Snapping is off while Alt is held. */
   snapOff: boolean;
@@ -113,6 +121,7 @@ let state: SandboxState = {
   preview: null,
   props: { class: "L", lanesForward: 1, lanesBackward: 1, level: 0 },
   ringRadiusM: DEFAULT_RING_RADIUS_M,
+  rampTaperM: load<number>(TAPER_KEY, DEFAULT_RAMP_TAPER_M),
   snap: { ...DEFAULT_SNAP, ...load<Partial<SnapSettings>>(SNAP_KEY, {}) },
   snapOff: false,
 };
@@ -195,6 +204,12 @@ export function setRingRadius(radiusM: number) {
   set({ ringRadiusM: radiusM });
 }
 
+export function setRampTaper(taperM: number) {
+  const t = Math.min(MAX_RAMP_TAPER_M, Math.max(MIN_RAMP_TAPER_M, taperM));
+  save(TAPER_KEY, t);
+  set({ rampTaperM: t });
+}
+
 export function setSnap(snap: Partial<SnapSettings>) {
   const next = { ...state.snap, ...snap };
   save(SNAP_KEY, next);
@@ -275,6 +290,7 @@ function plannedEdit(at: V2, endSlot: LaneSlot | null, snapM: number, endAlign: 
     ...(endSlot ? { endSlot } : {}),
     ...(state.draftAlign ? { startAlign: state.draftAlign } : {}),
     ...(endAlign ? { endAlign } : {}),
+    rampTaperM: state.rampTaperM,
   };
 }
 

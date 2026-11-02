@@ -36,8 +36,9 @@ describe("snapping while drawing", () => {
     expect(slotAt(port, 0, 2)).toEqual({ slot: { road: 1, atEnd: true, first: 0, count: 2 }, valid: true });
     expect(slotAt(port, 3, 2).slot.first).toBe(2);
     expect(slotAt(port, 3, 2).valid).toBe(false); // those lanes are taken
-    // The new road starts in the middle of its lanes (the edge lanes include the shoulder).
-    expect(slotCentre(port, { road: 1, atEnd: true, first: 0, count: 2 })).toEqual({ x: 100, y: 3.75 });
+    // The new road starts in the middle of its lanes, with the road's 0.5 m shoulder on both sides
+    // (it continues them straight on): from 7.5 m to −0.5 m.
+    expect(slotCentre(port, { road: 1, atEnd: true, first: 0, count: 2 })).toEqual({ x: 100, y: 3.5 });
   });
 
   it("snaps to the lanes of a road end first, then to road ends", () => {

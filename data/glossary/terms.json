@@ -1266,6 +1266,95 @@
         "lane-drop-line",
         "bifurcation"
       ]
+    },
+    {
+      "id": "on-ramp",
+      "level": 2,
+      "term": {
+        "pl": "Łącznica wjazdowa (wjazd)",
+        "en": "On-ramp"
+      },
+      "short": {
+        "pl": "Jednokierunkowa droga, którą pojazdy wjeżdżają na drogę główną, włączając się do ruchu z boku.",
+        "en": "A one-way road on which vehicles join a main road, merging in from the side."
+      },
+      "long": {
+        "pl": "Nie kończy się skrzyżowaniem: przechodzi w pas włączania biegnący wzdłuż jezdni, na którym kierowca przyspiesza i szuka luki w ruchu. Typowa w węzłach drogowych na drogach A, S i GP.",
+        "en": "It does not end at a junction: it becomes an acceleration lane alongside the carriageway, where drivers speed up and look for a gap in the traffic. Typical in interchanges on motorways and expressways."
+      },
+      "related": [
+        "acceleration-lane",
+        "off-ramp",
+        "ramp",
+        "interchange"
+      ]
+    },
+    {
+      "id": "off-ramp",
+      "level": 2,
+      "term": {
+        "pl": "Łącznica wyjazdowa (zjazd)",
+        "en": "Off-ramp"
+      },
+      "short": {
+        "pl": "Jednokierunkowa droga, którą pojazdy opuszczają drogę główną.",
+        "en": "A one-way road on which vehicles leave a main road."
+      },
+      "long": {
+        "pl": "Zaczyna się pasem wyłączania: dodatkowy pas otwiera się klinem obok jezdni, kierowca zjeżdża na niego i zwalnia, zanim łącznica odbije w bok za noskiem wysepki.",
+        "en": "It starts with a deceleration lane: an extra lane opens with a taper beside the carriageway, drivers move onto it and slow down before the ramp turns away past the nose of the gore."
+      },
+      "related": [
+        "deceleration-lane",
+        "on-ramp",
+        "ramp",
+        "gore"
+      ]
+    },
+    {
+      "id": "acceleration-lane",
+      "level": 3,
+      "term": {
+        "pl": "Pas włączania (odcinek przyspieszania)",
+        "en": "Acceleration lane"
+      },
+      "short": {
+        "pl": "Dodatkowy pas wzdłuż jezdni, na którym pojazdy z łącznicy nabierają prędkości przed włączeniem się do ruchu.",
+        "en": "An extra lane alongside the carriageway where vehicles from a ramp speed up before merging."
+      },
+      "long": {
+        "pl": "Jego długość wynika z różnicy prędkości: od prędkości łącznicy do ok. 0,75 prędkości projektowej drogi przy przyspieszeniu ok. 1,2 m/s² (WR-D-32-2). Kończy się klinem 50–100 m; linia obok to P-1c.",
+        "en": "Its length follows from the speed difference: from the ramp's speed to about 0.75 × the road's design speed at about 1.2 m/s² (Polish guideline WR-D-32-2). It ends with a 50–100 m taper; the line beside it is a lane-drop line."
+      },
+      "related": [
+        "on-ramp",
+        "lane-drop",
+        "lane-drop-line",
+        "lane-taper",
+        "design-speed"
+      ]
+    },
+    {
+      "id": "deceleration-lane",
+      "level": 3,
+      "term": {
+        "pl": "Pas wyłączania (odcinek zwalniania)",
+        "en": "Deceleration lane"
+      },
+      "short": {
+        "pl": "Dodatkowy pas wzdłuż jezdni przed zjazdem, na którym pojazdy zwalniają, nie hamując na pasie ruchu.",
+        "en": "An extra lane alongside the carriageway before an exit, where vehicles slow down without braking in the traffic lane."
+      },
+      "long": {
+        "pl": "Otwiera się klinem 50–100 m; jego długość wynika z hamowania od ok. 0,75 prędkości projektowej drogi do prędkości łącznicy (opóźnienie do 1,5 m/s² na A i S, do 2,0 m/s² na innych drogach, WR-D-32-2).",
+        "en": "It opens with a 50–100 m taper; its length follows from slowing from about 0.75 × the road's design speed to the ramp's speed (at most 1.5 m/s² on motorways and expressways, 2.0 m/s² elsewhere, guideline WR-D-32-2)."
+      },
+      "related": [
+        "off-ramp",
+        "lane-drop",
+        "lane-taper",
+        "design-speed"
+      ]
     }
   ]
 }

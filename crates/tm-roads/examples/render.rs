@@ -235,6 +235,7 @@ fn road(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, keys: &Style) -> RoadMod
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         keys,
     )
@@ -261,6 +262,7 @@ fn branch(
             end_slot: slot(end),
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         keys,
     )
@@ -278,6 +280,7 @@ fn beside(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, align: Align, keys: &S
             end_slot: None,
             start_align: None,
             end_align: Some(align),
+            ramp_taper_m: None,
         },
         keys,
     )
@@ -295,6 +298,7 @@ fn on_lanes(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, start: LaneSlot, key
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         keys,
     )
@@ -312,6 +316,7 @@ fn loose(m: RoadModel, pts: &[(f64, f64)], p: RoadProps, keys: &Style) -> RoadMo
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         keys,
     )
@@ -476,6 +481,26 @@ fn main() {
             ));
             let _ = dir;
         }
+        // Ramps (C3.3): one-way roads meeting a road at a shallow angle on the right of its
+        // traffic join or leave it along an added lane.
+        let ramp = props("Z", 1, 0, 0);
+        let on = road(e(), &[(0.0, 0.0), (420.0, 0.0)], props("G", 2, 0, 0), k);
+        let on = road(on, &[(-20.0, -50.0), (100.0, 0.0)], ramp.clone(), k);
+        scenes.push(("r-on-ramp", on.clone(), V2::new(40.0, -40.0), V2::new(330.0, 20.0)));
+        let off = road(e(), &[(0.0, 0.0), (420.0, 0.0)], props("G", 2, 0, 0), k);
+        let off = road(off, &[(200.0, 0.0), (420.0, -60.0)], ramp.clone(), k);
+        scenes.push(("r-off-ramp", off, V2::new(90.0, -40.0), V2::new(400.0, 20.0)));
+        // A two-way road: an on-ramp for the eastbound traffic (from the south), an off-ramp for the
+        // westbound traffic (to the north).
+        let two = road(e(), &[(0.0, 0.0), (600.0, 0.0)], props("G", 1, 1, 0), k);
+        let two = road(two, &[(-20.0, -50.0), (100.0, 0.0)], ramp.clone(), k);
+        let two = road(two, &[(450.0, 0.0), (230.0, 60.0)], ramp.clone(), k);
+        scenes.push(("r-two-way", two, V2::new(40.0, -40.0), V2::new(560.0, 45.0)));
+        // A motorway: long acceleration and deceleration lanes.
+        let a = road(e(), &[(0.0, 0.0), (1100.0, 0.0)], props("A", 2, 0, 0), k);
+        let a = road(a, &[(-60.0, -60.0), (120.0, 0.0)], props("A", 1, 0, 0), k);
+        let a = road(a, &[(560.0, 0.0), (1060.0, -70.0)], props("A", 1, 0, 0), k);
+        scenes.push(("r-motorway", a, V2::new(60.0, -50.0), V2::new(1060.0, 25.0)));
         // Joining a 2-lane road to a 3-lane road (2 lanes eastwards, 1 westwards), aligned to the
         // left edge, centred and to the right edge (rows from the top), in both drawing orders.
         let wide = props("G", 2, 1, 0);
@@ -492,8 +517,8 @@ fn main() {
                 Some(a) => {
                     let first = if a == Align::Left { 0 } else { 1 };
                     // On from the middle of the picked lanes (as snapping draws it): 3 × 3.5 m
-                    // lanes and 0.5 m shoulders put it 2 m to the side.
-                    let side = if a == Align::Left { 2.0 } else { -2.0 };
+                    // lanes and 0.5 m shoulders (kept on both sides) put it 1.75 m to the side.
+                    let side = if a == Align::Left { 1.75 } else { -1.75 };
                     on_lanes(
                         wide_first,
                         &[(100.0, y + side), (200.0, y + side)],

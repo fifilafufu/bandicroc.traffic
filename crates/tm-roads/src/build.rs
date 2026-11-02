@@ -104,7 +104,8 @@ pub fn build(model: &RoadModel, style: &Style, origin: [f64; 2]) -> RoadMesh {
     // Gores and islands between branches, kerbs across unused lanes.
     for g in &splits {
         let class = model.road(g.port.road).map_or(0, |r| style.class_index(&r.props.class));
-        split_surfaces(g, &chains, style, g.port.level, class, &mut fills, &mut markings);
+        let taper = model.road(g.port.road).and_then(|r| r.taper_m);
+        split_surfaces(g, &chains, style, g.port.level, class, taper, &mut fills, &mut markings);
         check_split(g, &chains, &mut report);
     }
 

@@ -31,6 +31,10 @@ pub struct Piece {
     pub right: u8,
     pub s0: f64,
     pub s1: f64,
+    /// The outermost lane on the chain's right (left) is an added acceleration or deceleration
+    /// lane (see Road::added_lane).
+    pub added_right: bool,
+    pub added_left: bool,
 }
 
 /// Widths across a road from its left edge to its right edge (in the chain's direction), metres.
@@ -586,7 +590,7 @@ fn make_chain(
         } else {
             (r.props.lanes_forward, r.props.lanes_backward)
         };
-        meta.push((r.id, class, r.props.level, left, right));
+        meta.push((r.id, class, r.props.level, left, right, r.added_lane && forward, r.added_lane && !forward));
     }
     pts.dedup_by(|a, b| (*a - *b).len() < 1e-6);
     if pts.len() < 2 {
@@ -640,12 +644,14 @@ fn make_chain(
     let mut pieces: Vec<Piece> = meta
         .iter()
         .enumerate()
-        .map(|(k, &(road, class, level, left, right))| Piece {
+        .map(|(k, &(road, class, level, left, right, added_right, added_left))| Piece {
             road,
             class,
             level,
             left,
             right,
+            added_right,
+            added_left,
             s0: s[new_joints[k]],
             s1: if k + 1 < meta.len() { s[new_joints[k + 1]] } else { total },
         })

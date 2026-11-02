@@ -24,6 +24,7 @@ fn road(m: &RoadModel, pts: &[(f64, f64)], p: RoadProps) -> RoadModel {
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         &style(),
     )
@@ -226,6 +227,7 @@ fn loose(m: &RoadModel, pts: &[(f64, f64)], p: RoadProps) -> RoadModel {
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         &style(),
     )
@@ -326,6 +328,7 @@ fn careless_drawing_never_breaks_a_junction() {
                     end_slot: None,
                     start_align: None,
                     end_align: None,
+                    ramp_taper_m: None,
                 },
                 &style(),
             ) {
@@ -388,6 +391,7 @@ fn branch(m: &RoadModel, pts: &[(f64, f64)], class: &str, start: Option<LaneSlot
         end_slot: end,
         start_align: None,
         end_align: None,
+        ramp_taper_m: None,
     };
     apply(m, &edit, &style()).expect("edit").model
 }
@@ -491,6 +495,7 @@ fn one_branch_leaves_the_other_lanes_free_with_a_kerb() {
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         },
         &style(),
     );
@@ -536,6 +541,7 @@ fn preview_shows_the_result_or_why_it_cannot_be_built() {
         end_slot: None,
         start_align: None,
         end_align: None,
+        ramp_taper_m: None,
     };
     let (ok, mesh) = preview(&m, &add(slot(trunk, true, 0, 2)), &style(), SANDBOX_ORIGIN);
     assert!(ok.error.is_none() && ok.problems.is_empty(), "{ok:?}");
@@ -626,6 +632,7 @@ fn beside(m: &RoadModel, pts: &[(f64, f64)], p: RoadProps, align: Align) -> Resu
         end_slot: None,
         start_align: None,
         end_align: Some(align),
+        ramp_taper_m: None,
     };
     apply(m, &edit, &style()).map(|o| o.model)
 }
@@ -637,7 +644,9 @@ fn roads_of_different_widths_join_the_same_way_whichever_comes_first() {
         // Wide first: the narrow road picks the wide road's lanes along that edge.
         let w = road(&RoadModel::default(), &[(0.0, 0.0), (100.0, 0.0)], props("G", 2, 1, 0));
         let wide = w.roads[0].id;
-        let side = if align == Align::Left { 2.0 } else { -2.0 };
+        // Continuing the two edge lanes: 3 × 3.5 m lanes, 0.5 m shoulders, the narrow road keeps
+        // its shoulder on the inner side too, so its middle is 1.75 m to the side.
+        let side = if align == Align::Left { 1.75 } else { -1.75 };
         let edit = Edit::AddRoad {
             points: vec![V2::new(100.0, side), V2::new(200.0, side)],
             props: props("G", narrow.0, narrow.1, 0),
@@ -646,6 +655,7 @@ fn roads_of_different_widths_join_the_same_way_whichever_comes_first() {
             end_slot: None,
             start_align: None,
             end_align: None,
+            ramp_taper_m: None,
         };
         let a = apply(&w, &edit, &style()).expect("wide first").model;
         // Narrow first: the wide road ends beside it.
@@ -700,6 +710,7 @@ fn a_wider_road_started_from_a_narrower_road_end_continues_its_lanes_along_an_ed
             end_slot: None,
             start_align: Some(align),
             end_align: None,
+            ramp_taper_m: None,
         };
         let m = apply(&n, &edit, &style()).map(|o| o.model);
         if !ok {
@@ -716,5 +727,89 @@ fn a_wider_road_started_from_a_narrower_road_end_continues_its_lanes_along_an_ed
         let (a, b) =
             (m.node(wide.from).map(|n| n.at).unwrap_or_default(), m.node(wide.to).map(|n| n.at).unwrap_or_default());
         assert!((a.y - b.y).abs() < 0.01, "the wide road stays straight");
+    }
+}
+
+#[test]
+fn an_on_ramp_joins_along_an_acceleration_lane_and_an_off_ramp_leaves_along_a_deceleration_lane() {
+    let g = style().class(style().class_index("G"));
+    for on in [true, false] {
+        let m = road(&RoadModel::default(), &[(0.0, 0.0), (420.0, 0.0)], props("G", 2, 0, 0));
+        let pts: &[(f64, f64)] = if on { &[(-20.0, -50.0), (100.0, 0.0)] } else { &[(150.0, 0.0), (420.0, -60.0)] };
+        let m = road(&m, pts, props("Z", 1, 0, 0));
+        let mesh = built(&m);
+        assert_eq!(mesh.stats.junctions, 0, "on {on}: a ramp, not a junction");
+        let with_lane: Vec<&Road> = m.roads.iter().filter(|r| r.added_lane).collect();
+        assert_eq!(with_lane.len(), 1, "on {on}: one stretch with an added lane");
+        let w = with_lane[0];
+        assert_eq!((w.props.lanes_forward, w.props.lanes_backward), (3, 0));
+        let (a, b) = (m.node(w.from).map(|n| n.at).unwrap_or_default(), m.node(w.to).map(|n| n.at).unwrap_or_default());
+        let want = if on { g.acceleration_m } else { g.deceleration_m };
+        assert!(((b - a).len() - want).abs() < 1.0, "on {on}: the lane is {:.0} m, wants {want:.0} m", (b - a).len());
+        // The main road's lanes run straight on: its pieces before and after stay on one line.
+        for r in m.roads.iter().filter(|r| r.props.class == "G" && !r.added_lane) {
+            for n in [r.from, r.to] {
+                let y = m.node(n).map_or(0.0, |n| n.at.y);
+                assert!(y.abs() < 0.01, "on {on}: the main road stays straight (node at y = {y:.3})");
+            }
+        }
+        assert_eq!(m.slots().len(), 3, "on {on}: the road before, the road after and the ramp are lane-level");
+        // The added lane tapers away (or opens) over the taper length, with a lane-drop line along it.
+        let wedge = mesh.fills.iter().any(|f| f.road == Some(w.id) && f.vertices.len() > 4);
+        assert!(wedge, "on {on}: a tapered end of the added lane");
+        let drop_w = style().markings.lane_drop.width_m;
+        assert!(
+            mesh.markings
+                .iter()
+                .any(|k| k.vertices.len() == 4 && ((k.vertices[0] - k.vertices[1]).len() - drop_w).abs() < 0.01)
+        );
+    }
+}
+
+#[test]
+fn a_ramp_needs_room_for_its_added_lane_and_two_way_roads_still_make_junctions() {
+    let m = road(&RoadModel::default(), &[(0.0, 0.0), (420.0, 0.0)], props("G", 2, 0, 0));
+    // Too close to the road's end for the acceleration lane and its taper.
+    let edit = Edit::AddRoad {
+        points: vec![V2::new(250.0, -50.0), V2::new(370.0, 0.0)],
+        props: props("Z", 1, 0, 0),
+        snap_m: 3.0,
+        start_slot: None,
+        end_slot: None,
+        start_align: None,
+        end_align: None,
+        ramp_taper_m: None,
+    };
+    assert_eq!(apply(&m, &edit, &style()).unwrap_err().key, "sandbox.error.rampRoom");
+    // A two-way side road at the same angle is a junction, as before.
+    let j = road(&m, &[(-20.0, -50.0), (100.0, 0.0)], props("L", 1, 1, 0));
+    assert!(j.roads.iter().all(|r| !r.added_lane));
+    assert_eq!(built(&j).stats.junctions, 1);
+}
+
+#[test]
+fn an_off_ramp_lane_opens_where_the_user_clicked_with_the_chosen_taper() {
+    let m = road(&RoadModel::default(), &[(0.0, 0.0), (420.0, 0.0)], props("G", 2, 0, 0));
+    for taper in [20.0, 60.0] {
+        let edit = Edit::AddRoad {
+            points: vec![V2::new(150.0, 0.0), V2::new(420.0, -60.0)],
+            props: props("Z", 1, 0, 0),
+            snap_m: 3.0,
+            start_slot: None,
+            end_slot: None,
+            start_align: None,
+            end_align: None,
+            ramp_taper_m: Some(taper),
+        };
+        let m = apply(&m, &edit, &style()).expect("off-ramp").model;
+        let w = m.roads.iter().find(|r| r.added_lane).expect("added lane");
+        assert_eq!(w.taper_m, Some(taper));
+        // The lane opens at the clicked point (x = 150) over the taper, then runs on.
+        let start = m.node(w.from).map_or(0.0, |n| n.at.x);
+        assert!((start - (150.0 + taper)).abs() < 0.5, "taper {taper}: the full lane starts at x = {start:.1}");
+        let mesh = built(&m);
+        let wedge = mesh.fills.iter().find(|f| f.road == Some(w.id) && f.vertices.len() > 4).expect("opening taper");
+        let from = wedge.vertices.iter().map(|v| v.x).fold(f64::MAX, f64::min);
+        assert!((from - 150.0).abs() < 0.5, "taper {taper}: the lane begins at x = {from:.1}");
     }
 }

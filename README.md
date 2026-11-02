@@ -6,7 +6,7 @@
 
 Jedna strona, która trzyma całość. Wracaj do niej przy każdym większym promptcie i aktualizuj ją, gdy projekt się zmienia. Szczegóły: plan w [`docs/plan.md`](docs/plan.md), wymagania w [`docs/requirements.md`](docs/requirements.md), decyzje w [`docs/decisions.md`](docs/decisions.md), zasady pracy w [`CLAUDE.md`](CLAUDE.md).
 
-Stan: krok C3 (Piaskownica) zbudowany, czeka na sprawdzenie · MVP planowane na ~2027-02-19.
+Stan: krok C3 (Piaskownica) w budowie, następnie zjazdy, wjazdy i węzły drogowe · MVP na początek czerwca 2027.
 
 ### 1. Co i dla kogo
 
@@ -86,7 +86,7 @@ Nigdy nie tniemy warstwy nauki, quizu ani głównej pętli gry.
 
 One page that holds the whole project. Come back to it with every bigger prompt and update it when the project changes. Details: plan in [`docs/plan.md`](docs/plan.md), requirements in [`docs/requirements.md`](docs/requirements.md), decisions in [`docs/decisions.md`](docs/decisions.md), working rules in [`CLAUDE.md`](CLAUDE.md).
 
-Status: step C3 (Sandbox) built, waiting for the check · MVP planned for ~2027-02-19.
+Status: step C3 (Sandbox) in progress, next ramps and interchanges · MVP by the beginning of June 2027.
 
 ### 1. What and for whom
 

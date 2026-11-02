@@ -212,7 +212,8 @@
       "displayGeometry": "Kształt dróg na mapie",
       "markings": "Oznakowanie poziome",
       "crossSection": "Przekrój (pasy, pobocza, pas dzielący)",
-      "laneLimits": "Dopuszczalna liczba pasów w klasie"
+      "laneLimits": "Dopuszczalna liczba pasów w klasie",
+      "ramps": "Łącznice (pasy włączania i wyłączania)"
     },
     "error": {
       "syntax": "Plik profilu {{file}} ma błąd składni w wierszu {{line}}, kolumna {{column}}.",
@@ -234,7 +235,8 @@
       "badColor": "Kolor w polu {{field}} w pliku profilu {{file}} musi mieć postać #RRGGBB.",
       "upgradeNotHigher": "Reguła podnoszenia klasy w polu {{field}} w pliku profilu {{file}} musi prowadzić do klasy wyższej niż klasa wyjściowa.",
       "negative": "Pole {{field}} w pliku profilu {{file}} nie może być ujemne.",
-      "maxLanes": "Największa liczba pasów w jednym kierunku w polu {{field}} (plik profilu {{file}}) musi być co najmniej równa standardowej liczbie pasów klasy, a droga jednokierunkowa musi dopuszczać co najmniej jeden pas."
+      "maxLanes": "Największa liczba pasów w jednym kierunku w polu {{field}} (plik profilu {{file}}) musi być co najmniej równa standardowej liczbie pasów klasy, a droga jednokierunkowa musi dopuszczać co najmniej jeden pas.",
+      "rampTapers": "Reguły klinów pasów włączania i wyłączania muszą iść od najwyższej prędkości w dół i kończyć się regułą dla każdej prędkości (0 km/h)."
     }
   },
   "import": {
@@ -380,7 +382,9 @@
       "badSlot": "Tych pasów nie ma na tym końcu drogi; wskaż jego pasy jeszcze raz.",
       "laneTaken": "Z tych pasów wychodzi już inna droga.",
       "alignNoEnd": "Do wyrównania przy krawędzi potrzebny jest tutaj wolny koniec węższej drogi.",
-      "laneDirections": "Te pasy biegną w przeciwną stronę: przy tej krawędzi drogi nie dadzą się wyrównać. Spróbuj drugiej krawędzi albo środka."
+      "laneDirections": "Te pasy biegną w przeciwną stronę: przy tej krawędzi drogi nie dadzą się wyrównać. Spróbuj drugiej krawędzi albo środka.",
+      "rampRoom": "Za mało drogi na tę łącznicę: jej dodatkowy pas z klinem potrzebuje {{need}} m drogi za tym miejscem.",
+      "rampShort": "Ta łącznica odchodzi od drogi tam, gdzie kończy się jej pas, {{need}} m dalej: narysuj ją co najmniej tak daleko."
     },
     "snap": {
       "title": "Przyciąganie",
@@ -427,6 +431,9 @@
       "centre": "Na środku",
       "right": "Wyrównanie do prawej krawędzi",
       "tab": "Tab: inne wyrównanie"
-    }
+    },
+    "rampTaper": "Klin łącznicy (m)",
+    "rampTaperNote": "Jednokierunkowa droga dochodząca do drogi pod małym kątem z prawej staje się łącznicą z dodatkowym pasem; to długość, na której ten pas się zwęża albo poszerza. Wytyczne WR-D-32-2 wymagają 50 m, 75 m na drogach o prędkości projektowej 100–110 km/h i 100 m powyżej.",
+    "rampAbout": "Czym jest łącznica?"
   }
 }

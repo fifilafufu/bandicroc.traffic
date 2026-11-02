@@ -38,6 +38,10 @@ export interface Road extends RoadProps {
   /** The road's start or end is attached to lanes of another road's end (a split or merge). */
   startSlot?: LaneSlot;
   endSlot?: LaneSlot;
+  /** Carries an added acceleration or deceleration lane (a ramp joins or leaves along it)… */
+  addedLane?: boolean;
+  /** …with this taper (metres). */
+  taperM?: number;
 }
 
 export interface RoadModel {
@@ -58,6 +62,8 @@ export type Edit =
        *  along this edge (looking out of the road's end). */
       startAlign?: "left" | "right";
       endAlign?: "left" | "right";
+      /** When the road becomes a ramp: the taper of its added lane (metres). */
+      rampTaperM?: number;
     }
   | { type: "addRoundabout"; centre: V2; radiusM: number; props: RoadProps }
   | { type: "setRoad"; id: number; props: RoadProps }

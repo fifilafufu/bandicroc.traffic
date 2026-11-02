@@ -41,6 +41,11 @@
       "id": "mutcd2009",
       "title": "FHWA, Manual on Uniform Traffic Control Devices (MUTCD), 2009 edition, §6C.08 taper lengths and Part 3 markings",
       "url": "https://mutcd.fhwa.dot.gov/"
+    },
+    {
+      "id": "wrd32",
+      "title": "WR-D-32-2 Wytyczne projektowania węzłów drogowych, cz. 2: Elementy węzłów (Ministerstwo Infrastruktury, 2022), § 6.1 and 6.2: tapers (tab. 6.1.1.1, § 6.2.1 (6)), deceleration and acceleration lengths from speeds, rates and 0.75 × design speed; tab. 5.2.4.1 ramp gradients",
+      "url": "https://www.gov.pl/attachment/d5fd0222-b7fc-4f8c-bb6f-1c849ea49ed1"
     }
   ],
   "parameters": {
@@ -207,6 +212,16 @@
       "note": {
         "pl": "§ 15 ust. 1 i 4 (przekroje n/m dróg zamiejskich i ulic, wartość największa): A, S, GP, G do 4 pasów w kierunku; Z do 3; L do 2; D 1 na drodze dwukierunkowej, 2 na jednokierunkowej. Piaskownica nie blokuje większej liczby pasów, tylko łagodnie ostrzega.",
         "en": "§ 15 ust. 1 and 4 (n/m cross-sections of rural roads and streets, the largest allowed): A, S, GP, G up to 4 lanes per direction; Z up to 3; L up to 2; D 1 on a two-way road, 2 on a one-way road. The Sandbox does not block more lanes; it shows a gentle warning."
+      }
+    },
+    "ramps": {
+      "status": "draft",
+      "sources": [
+        "wrd32"
+      ],
+      "note": {
+        "pl": "Pasy włączania i wyłączania: klin 100 m (Vdp > 110 km/h), 75 m (100–110 km/h), 50 m (mniej); długości odcinków przyspieszania i zwalniania wyliczane ze wzoru WR-D-32-2 (od prędkości łącznicy do 0,75 Vdp drogi, przyspieszenie 1,2 m/s², opóźnienie 1,5 m/s² na A i S, 2,0 m/s² na pozostałych). Prędkość łącznicy 50 km/h przyjęta (szkic).",
+        "en": "Acceleration and deceleration lanes: taper 100 m (design speed over 110 km/h), 75 m (100–110 km/h), 50 m (lower); acceleration and deceleration lengths from the WR-D-32-2 formula (from the ramp speed to 0.75 × the road's design speed, 1.2 m/s² acceleration, 1.5 m/s² deceleration on A and S, 2.0 m/s² on the others). Ramp speed 50 km/h assumed (draft)."
       }
     }
   },
@@ -1003,6 +1018,31 @@
         "centre": "white",
         "oneWayLeftEdge": "white"
       }
+    },
+    "ramps": {
+      "rampDesignSpeedKmh": 50,
+      "mergeSpeedShare": 0.75,
+      "accelerationMps2": 1.2,
+      "decelerationMps2": 2.0,
+      "decelerationFastMps2": 1.5,
+      "fastClasses": [
+        "A",
+        "S"
+      ],
+      "tapers": [
+        {
+          "minDesignSpeedKmh": 111,
+          "lengthM": 100
+        },
+        {
+          "minDesignSpeedKmh": 100,
+          "lengthM": 75
+        },
+        {
+          "minDesignSpeedKmh": 0,
+          "lengthM": 50
+        }
+      ]
     }
   }
 }

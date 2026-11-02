@@ -579,7 +579,8 @@
       "description": "Drawing values shared by every road class.",
       "required": [
         "laneWidthM",
-        "markings"
+        "markings",
+        "ramps"
       ],
       "additionalProperties": false,
       "properties": {
@@ -934,6 +935,78 @@
                     "yellow"
                   ],
                   "description": "Left edge of a one-way carriageway (yellow in the USA)."
+                }
+              }
+            }
+          }
+        },
+        "ramps": {
+          "type": "object",
+          "description": "Ramps joining or leaving a road along an added lane (acceleration and deceleration lanes): lengths follow from the speeds and rates below.",
+          "required": [
+            "rampDesignSpeedKmh",
+            "mergeSpeedShare",
+            "accelerationMps2",
+            "decelerationMps2",
+            "decelerationFastMps2",
+            "fastClasses",
+            "tapers"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "rampDesignSpeedKmh": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Design speed of a ramp (km/h)."
+            },
+            "mergeSpeedShare": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "Share of the road's design speed at the end of an acceleration lane and the start of a deceleration lane."
+            },
+            "accelerationMps2": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Acceleration on an acceleration lane (m/s²)."
+            },
+            "decelerationMps2": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Deceleration on a deceleration lane (m/s²)."
+            },
+            "decelerationFastMps2": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Deceleration on the fast classes (m/s²)."
+            },
+            "fastClasses": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Classes that use decelerationFastMps2."
+            },
+            "tapers": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Taper of the added lane by the road's design speed, highest first; the last rule starts at 0.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "minDesignSpeedKmh",
+                  "lengthM"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "minDesignSpeedKmh": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "lengthM": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
                 }
               }
             }

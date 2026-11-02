@@ -35,6 +35,10 @@ const BRANCH_FAST_RADIUS_M: f64 = 300.0;
 /// A branch's widening is this much longer than the stretch over which it moves its own width
 /// change away from its neighbour.
 const BRANCH_TAPER_MARGIN: f64 = 1.5;
+/// A branch heading within STRAIGHT_DEG of the road over its first STRAIGHT_CHECK_M continues it
+/// straight on.
+const STRAIGHT_DEG: f64 = 3.0;
+const STRAIGHT_CHECK_M: f64 = 20.0;
 /// A paved gore between branches ends with a kerb nose where the branches are this far apart…
 pub const GORE_NOSE_M: f64 = 3.0;
 /// …and a median island between branches ends where they are this much farther apart than at the
@@ -75,8 +79,20 @@ pub fn attach_branches(model: &RoadModel, chains: &mut [Chain], style: &Style) -
     let mut groups: Vec<SplitGroup> = Vec::new();
     for (road, slot_at_start, slot) in model.slots() {
         let Some(port) = port_of(&ports, &slot) else { continue };
-        let Some(sl) = slice(port, &slot) else { continue };
         let Some(r) = model.road(road) else { continue };
+        // A branch continuing the road straight on keeps its full shoulders from the start.
+        let straight = {
+            let p = model.path(r);
+            let len = p.length();
+            let (a, b) = if slot_at_start {
+                (p.point_at(0.0), p.point_at(len.min(STRAIGHT_CHECK_M)))
+            } else {
+                (p.point_at(len), p.point_at((len - STRAIGHT_CHECK_M).max(0.0)))
+            };
+            (b - a).norm().dot(port.dir) > STRAIGHT_DEG.to_radians().cos()
+        };
+        let sliced = if straight { crate::ports::slice_straight(port, &slot) } else { slice(port, &slot) };
+        let Some(sl) = sliced else { continue };
         let node = if slot_at_start { r.from } else { r.to };
         let Some((ci, chain_start)) = chains.iter().enumerate().find_map(|(ci, c)| {
             if c.start.map(End::node) == Some(node) && c.pieces.first().is_some_and(|p| p.road == road) {
@@ -165,12 +181,14 @@ fn gap_between(a: &Branch, b: &Branch) -> f64 {
 
 /// The gores and islands between neighbouring branches, the kerbs across unused lanes, and the
 /// gore markings. `level` and `class` of the trunk end.
+#[allow(clippy::too_many_arguments)]
 pub fn split_surfaces(
     g: &SplitGroup,
     chains: &[Chain],
     style: &Style,
     level: i8,
     class: u8,
+    taper_m: Option<f64>,
     fills: &mut Vec<Fill>,
     marks: &mut Vec<Marking>,
 ) {
@@ -305,7 +323,9 @@ pub fn split_surfaces(
             });
         }
     }
-    // Unused lanes of the trunk end get a kerb across them.
+    // Unused lanes of the trunk end get a kerb across them; an added acceleration or deceleration
+    // lane tapers away (or opens) along the road continuing beside it instead.
+    let added = chains.iter().flat_map(|c| &c.pieces).any(|p| p.road == g.port.road && (p.added_right || p.added_left));
     let n = g.port.lanes.len();
     let mut used = vec![false; n];
     for b in &g.branches {
@@ -323,6 +343,32 @@ pub fn split_surfaces(
         let left = if i == 0 { g.port.edge_left } else { g.port.lanes[i].left };
         let right = if j == n { g.port.edge_right } else { g.port.lanes[j - 1].right };
         let (o, side, dir) = (g.port.origin, g.port.side, g.port.dir);
+        if added && (i == 0 || j == n) && j > i {
+            // Outer edge from the lane's outer edge to the neighbouring road's edge (its lane
+            // boundary plus its shoulder), inner edge along that lane boundary.
+            let (outer, inner) = if i == 0 { (left, right) } else { (right, left) };
+            let toward = (outer - inner).signum();
+            let target = inner + toward * style.class(class).shoulder_m;
+            let len = taper_m.unwrap_or(style.class(class).ramp_taper_m);
+            taper_wedge(
+                o,
+                side,
+                dir,
+                outer,
+                inner,
+                target,
+                len,
+                style.class(class).edge_lines,
+                style,
+                level,
+                class,
+                g.port.road,
+                fills,
+                marks,
+            );
+            i = j;
+            continue;
+        }
         let back = 0.05;
         let (l0, r0) = (o + side * left - dir * back, o + side * right - dir * back);
         let (l1, r1) = (o + side * left, o + side * right);
@@ -341,6 +387,75 @@ pub fn split_surfaces(
         i = j;
     }
 }
+
+/// The surface of a lane tapering away over `len` metres along `dir` from a road end at `o`:
+/// across (offsets along `side`) from `outer` to `inner`, its outer edge closing smoothly to
+/// `target`; with the edge line along it where the class has edge lines.
+#[allow(clippy::too_many_arguments)]
+fn taper_wedge(
+    o: V2,
+    side: V2,
+    dir: V2,
+    outer: f64,
+    inner: f64,
+    target: f64,
+    len: f64,
+    edge_line: bool,
+    style: &Style,
+    level: i8,
+    class: u8,
+    road: u32,
+    fills: &mut Vec<Fill>,
+    marks: &mut Vec<Marking>,
+) {
+    let steps = (len / WEDGE_STEP_M).ceil().max(2.0) as usize;
+    let toward = (outer - inner).signum();
+    let mut vertices = Vec::with_capacity(2 * steps + 2);
+    let mut outward = Vec::with_capacity(2 * steps + 2);
+    let mut edge: Vec<(V2, V2)> = Vec::new();
+    let bw = style.markings.edge_width_m;
+    for k in 0..=steps {
+        let t = k as f64 / steps as f64;
+        let u = len * t - if k == 0 { 0.05 } else { 0.0 };
+        let f = t * t * (3.0 - 2.0 * t);
+        let off = outer + (target - outer) * f;
+        let a = o + dir * u + side * off;
+        // The outer edge's outward direction (perpendicular to its slope).
+        let slope = (target - outer) * 6.0 * t * (1.0 - t) / len;
+        let out = (side * toward - dir * (slope * toward)).norm();
+        vertices.push(a);
+        outward.push(out);
+        vertices.push(o + dir * u + side * inner);
+        outward.push(V2::default());
+        // The edge line runs on the lane side of the shoulder, as on the road itself.
+        if edge_line && (off - target) * toward > bw {
+            edge.push((a - out * (style.class(class).shoulder_m + bw / 2.0), -out));
+        }
+    }
+    let triangles = (0..steps as u32)
+        .flat_map(|k| {
+            let (a0, b0, a1, b1) = (2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 3);
+            [[a0, b0, a1], [b0, b1, a1]]
+        })
+        .collect();
+    fills.push(Fill {
+        level,
+        class,
+        kind: FillKind::Road,
+        road: Some(road),
+        line_outward: outward.clone(),
+        lift: vec![0.0; vertices.len()],
+        vertices,
+        outward,
+        triangles,
+    });
+    if edge.len() >= 2 {
+        marks.push(strip(&edge, bw / 2.0, style.markings.edge, level));
+    }
+}
+
+/// Points along a tapering added lane's edge, every this many metres.
+const WEDGE_STEP_M: f64 = 2.0;
 
 /// The excluded-area marking between two edges given by `at(u)` (a gore, or a narrowing median):
 /// border lines along both edges and stripes at 1:`slope` to them (chevrons pointing at the
@@ -445,8 +560,9 @@ pub fn check_split(g: &SplitGroup, chains: &[Chain], report: &mut crate::check::
         } else {
             (c.right_at(c.length()), c.left_at(c.length()))
         };
-        let (want_l, want_r) =
-            (g.port.origin + g.port.side * b.slice.left, g.port.origin + g.port.side * b.slice.right);
+        // The branch's full cross-section (with the shoulders a straight continuation keeps).
+        let half = b.slice.section.total() / 2.0;
+        let (want_l, want_r) = (b.slice.centre + g.port.side * half, b.slice.centre - g.port.side * half);
         let gap = (l - want_l).len().max((r - want_r).len());
         report.samples += 1;
         if gap > 0.01 {
@@ -466,10 +582,17 @@ pub fn check_split(g: &SplitGroup, chains: &[Chain], report: &mut crate::check::
             let (pa, pb) = (inner_edge(ca, a, true, u), inner_edge(cb, b, false, u));
             (pa - pb).dot(g.port.side)
         };
+        // A straight continuation's shoulder overlaps its neighbour on purpose.
+        let outer = |b: &Branch| {
+            let mid = (b.slice.centre - g.port.origin).dot(g.port.side);
+            let half = b.slice.section.total() / 2.0;
+            (mid + half, mid - half)
+        };
+        let allowed = (outer(a).1 - a.slice.right).abs() + (outer(b).0 - b.slice.left).abs();
         let mut u = 2.0;
         while u < reach {
             report.samples += 1;
-            if side_at(u) < -0.05 {
+            if side_at(u) < -0.05 - allowed {
                 report.add(IssueKind::BranchOverlap, inner_edge(ca, a, true, u), None, -side_at(u));
                 break;
             }
