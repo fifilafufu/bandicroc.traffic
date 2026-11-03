@@ -12,13 +12,13 @@ A relaxing, professional educational game for Windows (D33). You learn traffic e
 
 | File | Holds | Read when |
 |---|---|---|
-| `README.md` | Install and usage guide for new users (PL and EN): requirements, installation, controls, where data is stored. Update it at the end of every phase, and in the same step whenever install or run steps, requirements or data locations change | a phase is finished, or the install steps change |
-| `SPEC.md` | Living spec (PL and EN, keep both in step), one page: what and for whom, screens and stored data, definition of done, what we don't do. Update it when a screen, stored field, MVP goal or cut changes | planning, or the project's scope changes |
+| `README.md` | Install and usage guide for new users (English): requirements, installation, controls, where data is stored. Update it at the end of every phase, and in the same step whenever install or run steps, requirements or data locations change | a phase is finished, or the install steps change |
+| `SPEC.md` | Living spec (English), one page: what and for whom, screens and stored data, definition of done, what we don't do. Update it when a screen, stored field, MVP goal or cut changes | planning, or the project's scope changes |
 | `docs/plan.md` | Build plan (re-planned in D33): vision, phases C/L/V/B/S/G, every step's "You should see" test and "Built" notes, extras, cut rule | starting or finishing a step |
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
 | `docs/architecture.md` | Tech stack, process/thread model, crate layout, data model, model pipeline, junctions, large cities, diagnostics, education layer, testing strategy, profile file contents | adding a crate, changing the pipeline or a subsystem |
 | `docs/parameters.md` | Every model and drawing parameter with value, source and status (draft/verified/calibrated) | adding or changing any value |
-| `docs/decisions.md` | Full decision log D1–D44 with reasons | making a decision (next: D45) or questioning an old one |
+| `docs/decisions.md` | Full decision log D1–D46 with reasons | making a decision (next: D47) or questioning an old one |
 | `docs/road-graphics.md` | Design of the road mesh (`tm-roadgfx`), its drawing layer, base map smoothing, debugging, open points for 1.3b/1.3c (the new road system `tm-roads` is described in its crate docs and `docs/plan.md` C2) | working on map drawing |
 | `docs/open-items.md` | Open questions, assumptions, missing source documents | planning, or when a source/value is unclear |
 | `data/glossary/terms.json` | Glossary (PL/EN, levels 1–5), validated by `glossary.schema.json` | adding terms for a new concept |
@@ -34,10 +34,11 @@ Section numbers used in older text (§2 requirements, §3 architecture, §4.2–
   1. its automated tests pass (`cargo test --workspace` for the core, `npm test` for the UI),
   2. the user has run the app and confirmed the "You should see" behaviour,
   3. the docs are updated (step status in `docs/plan.md` and "Current status" below, decisions in `docs/decisions.md`, values in `docs/parameters.md`, the status line in `SPEC.md`; if the step changes how to install or run the app, its requirements or where data is stored, also `README.md`),
-     and **at the end of every phase** (C, L, V, B, S, G) `README.md` is brought up to date in PL and EN: current status, features (built / in progress / planned), usage, controls, limitations,
+     and **at the end of every phase** (C, L, V, B, S, G) `README.md` is brought up to date: current status, features (built / in progress / planned), usage, controls, limitations,
   4. **everything the step adds works in both Polish and English** (UI strings, messages, explanations), with no missing keys,
   5. **every new concept the step introduces has a glossary entry in PL and EN** (term, short definition, level), so the vocabulary trainer grows with the app.
 - **Bilingual support and the vocabulary trainer are core features**, never postponed to "later".
+- **Project documents are in English only** (`README.md`, `SPEC.md`, `docs/`, this file); the app itself, its messages and the glossary stay fully PL/EN (D46). Polish names of places, streets and regulations stay as they are.
 - Briefly explain key decisions when making them, and log them in `docs/decisions.md`.
 - Never hardcode country-specific traffic engineering values in the core. They belong in a **profile file** (`data/profiles/<country>.json`).
 - Every parameter used by the model or the map is listed in `docs/parameters.md` with its source and status.
@@ -73,6 +74,8 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 - D33 re-plan: relaxing professional learning game; learning → looks → simulation; cosy map first; painted zones + study area; US mode in the MVP; many model features moved to extras.
 - D37 regulation cross-sections and markings (PL WT 2022, Dz.U. 2019 poz. 2311 annex 2), lane limits as warnings, tidying for robust junctions.
 - D36 road system first: a clean road model (`tm-roads`) checked in a Sandbox, OSM roads converted into it later (C4); edits are stateless (model + edit → model).
+- D46 project documents in English only; the app stays PL/EN.
+- D45 the app opens on a main screen (City, Sandbox, Glossary coming soon); the dev launcher allows one launch at a time.
 - D43 ramps: one-way roads meeting a road at under 30° on the right of its traffic join or leave it along an added lane (WR-D-32-2 lengths in the profile), built from lane-level connections.
 - D42 deadline: beginning of June 2027; ramps (acceleration/deceleration lanes), climbing ramps, smooth curves and an interchange set come before the toolbar (C3.3–C3.6); templates are extra E10.
 - D41 joining roads of different widths: left / centred / right (pointer side or Tab); edge-aligned = the narrower road is a lane-level branch, whichever came first; the step is an open lane end.
@@ -116,6 +119,6 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 - **C1 Grey asphalt and a cosy palette:** built; the user approved the colours.
 - **C2-old (OSM road drawing) paused by D36** after the user's third check (messy junctions, lanes not lining up). New order: **C2 clean road system (`tm-roads`) → C3 Sandbox → C4 OSM roads converted into the same model** (only after the user confirms the Sandbox).
 - **C2 + C3 second round (D37) built:** regulation cross-sections and markings, flow arrows, lane-limit warning, robust junctions (`tidy`), sharper shadows. Debug tools: `--example render [-- model.json]`, `--example junctions -- model.json`.
-- **Current step: C2 + C3 built, waiting for the user's check** in the app window (City/Sandbox switch in the top bar). All tests, clippy and the type check pass; the Sandbox cases render with 0 geometry problems (`cargo run -p tm-roads --release --example render` → `target/screenshots/sandbox/`). Third round (D38) built: lane-level connections with clean splits and merges (P-21 gores, island noses), snapping toolbar with Alt, ghost preview from Rust (`sandbox_preview`, `sandbox_info`). Fourth round planned in small chunks C3.1–C3.7 (`docs/plan.md`): **C3.1 road shape fixes (D40) and C3.2 joining roads of different widths (D41) done, confirmed by the user**; **C3.3 ramps merging on and leaving along a road built (D43), waiting for the user's check**; then C3.4 climbing ramps, C3.5 smooth curves, C3.6 interchange set, C3.7 bottom toolbar (D42). Launcher fix (port 1420) still to be tested by the user.
+- **Current step: C2 + C3 built, waiting for the user's check** in the app window (City/Sandbox switch in the top bar). All tests, clippy and the type check pass; the Sandbox cases render with 0 geometry problems (`cargo run -p tm-roads --release --example render` → `target/screenshots/sandbox/`). Third round (D38) built: lane-level connections with clean splits and merges (P-21 gores, island noses), snapping toolbar with Alt, ghost preview from Rust (`sandbox_preview`, `sandbox_info`). Fourth round planned in small chunks C3.1–C3.7 (`docs/plan.md`): **C3.1 road shape fixes (D40) and C3.2 joining roads of different widths (D41) done, confirmed by the user**; **C3.3 ramps merging on and leaving along a road built (D43), waiting for the user's check**; then C3.4 climbing ramps, C3.5 smooth curves, C3.6 interchange set, C3.7 bottom toolbar (D42). Launcher fix (port 1420) still to be tested by the user. **Main screen (D45) built, waiting for the user's check:** the app opens on a choice of City, Sandbox or Glossary (coming soon); the launcher no longer breaks a start that is still running when clicked twice.
 - **Next:** C4 OSM conversion → C5 sidewalks → C6 buildings, land use and trees → Phase L.
 - **Timeline:** deadline the beginning of June 2027 (D42); 32 plan weeks planned to ~2027-03-03 (the user does a plan week in about 4 days), about 3 months of buffer; checks at the end of plan weeks 11, 17 and 23.
