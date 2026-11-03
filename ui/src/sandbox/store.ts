@@ -36,7 +36,6 @@ export const DEFAULT_RAMP_TAPER_M = 30;
 export const MIN_RAMP_TAPER_M = 10;
 export const MAX_RAMP_TAPER_M = 150;
 const HISTORY_LIMIT = 100;
-const MODE_KEY = "bandicroc.mode";
 const MODEL_KEY = "bandicroc.sandbox";
 const SNAP_KEY = "bandicroc.snap";
 const TAPER_KEY = "bandicroc.rampTaper";
@@ -105,7 +104,8 @@ function save(key: string, value: unknown) {
 }
 
 let state: SandboxState = {
-  active: load<string>(MODE_KEY, "city") === "sandbox",
+  // The app opens on the main screen; the Sandbox becomes active when it is chosen there.
+  active: false,
   model: load(MODEL_KEY, EMPTY_MODEL),
   past: [],
   future: [],
@@ -187,7 +187,6 @@ export function redo() {
 }
 
 export function setSandboxActive(active: boolean) {
-  save(MODE_KEY, active ? "sandbox" : "city");
   set({ active, draft: [], draftSlot: null, draftAlign: null, preview: null });
   if (active && !state.mesh) void rebuild(state.model);
 }
@@ -403,4 +402,3 @@ if (import.meta.env.DEV) {
     setNewRoadProps,
   };
 }
-if (state.active) void rebuild(state.model);

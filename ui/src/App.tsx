@@ -20,6 +20,7 @@ import { chooseAndImport, useNetwork } from "./network/store";
 import { SandboxPanel } from "./sandbox/SandboxPanel";
 import { setSandboxActive, useSandbox } from "./sandbox/store";
 import { SegmentedControl } from "./SegmentedControl";
+import { HomeScreen } from "./HomeScreen";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -32,6 +33,12 @@ export function App() {
   const profileState = useProfileState();
   const network = useNetwork();
   const sandbox = useSandbox();
+  // The app always opens on the main screen (mode choice); the wordmark leads back to it.
+  const [home, setHome] = useState(true);
+  const openMode = useCallback((mode: "city" | "sandbox") => {
+    setSandboxActive(mode === "sandbox");
+    setHome(false);
+  }, []);
 
   useEffect(() => {
     invoke<Message>("core_info")
@@ -43,19 +50,35 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-left">
-          <span className="wordmark">{PRODUCT_NAME}</span>
-          <SegmentedControl
-            label={t("mode.label")}
-            options={[
-              { value: "city", label: t("mode.city"), title: t("mode.cityTitle") },
-              { value: "sandbox", label: t("mode.sandbox"), title: t("mode.sandboxTitle") },
-            ]}
-            value={sandbox.active ? "sandbox" : "city"}
-            onChange={(v) => setSandboxActive(v === "sandbox")}
-          />
+          <button
+            type="button"
+            className="wordmark"
+            title={t("home.back")}
+            aria-current={home ? "page" : undefined}
+            onClick={() => setHome(true)}
+          >
+            {PRODUCT_NAME}
+          </button>
+          {!home && (
+            <button type="button" className="text-button home-button" onClick={() => setHome(true)}>
+              <HomeIcon />
+              {t("home.back")}
+            </button>
+          )}
+          {!home && (
+            <SegmentedControl
+              label={t("mode.label")}
+              options={[
+                { value: "city", label: t("mode.city"), title: t("mode.cityTitle") },
+                { value: "sandbox", label: t("mode.sandbox"), title: t("mode.sandboxTitle") },
+              ]}
+              value={sandbox.active ? "sandbox" : "city"}
+              onChange={openMode}
+            />
+          )}
         </div>
         <div className="topbar-controls">
-          {!sandbox.active && network.info && (
+          {!home && !sandbox.active && network.info && (
             <button type="button" className="text-button" title={t("import.openTitle")} onClick={() => void chooseAndImport()}>
               {t("import.openShort", { file: network.info.fileName })}
             </button>
@@ -87,8 +110,9 @@ export function App() {
 
       <main className="content">
         <MapView />
-        {sandbox.active && <SandboxPanel />}
-        {!sandbox.active && !network.info && (
+        {home && <HomeScreen onOpen={openMode} />}
+        {!home && sandbox.active && <SandboxPanel />}
+        {!home && !sandbox.active && !network.info && (
           <section className="card welcome-card">
             <h1>{t("welcome.title")}</h1>
             <p>{t("welcome.body")}</p>
@@ -105,7 +129,7 @@ export function App() {
             {import.meta.env.DEV && <JobDemo />}
           </section>
         )}
-        {!sandbox.active && <RoadInfo />}
+        {!home && !sandbox.active && <RoadInfo />}
       </main>
 
       <footer className="statusbar">
@@ -118,6 +142,15 @@ export function App() {
       <GlossaryDialog />
       <ErrorDialog />
     </div>
+  );
+}
+
+function HomeIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3 11.5 12 4l9 7.5" />
+      <path d="M5.5 10v9.5h13V10" />
+    </svg>
   );
 }
 

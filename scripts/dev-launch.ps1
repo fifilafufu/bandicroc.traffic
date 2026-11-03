@@ -83,6 +83,18 @@ function Clear-DevPort {
     return $false
 }
 
+# Only one launch at a time. The first start can take a while with no window (Vite, then cargo);
+# a second click used to see that launch's Vite on the port, stop it as a "leftover" and so make
+# the first launch fail with code 1. Now the second click only says the app is starting.
+$mutex = New-Object System.Threading.Mutex($false, 'Local\bandicroc.traffic.dev-launch')
+$owned = $false
+try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
+if (-not $owned) {
+    if ($PortCheckOnly) { Write-Output 'A launch is in progress; port left alone.'; exit 0 }
+    Show-Message ("Aplikacja już się uruchamia, poczekaj chwilę.`nThe app is already starting, please wait a moment.") 'Information'
+    exit 0
+}
+
 if (Get-Process -Name 'bandicroc-traffic' -ErrorAction SilentlyContinue) {
     if ($PortCheckOnly) { Write-Output 'The app window is running; port left alone.'; exit 0 }
     Show-Message "Aplikacja już działa.`nThe app is already running." 'Information'

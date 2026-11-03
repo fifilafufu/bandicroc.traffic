@@ -41,9 +41,23 @@ body,
 }
 
 .wordmark {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
   color: var(--text-muted);
   font-size: 14px;
   letter-spacing: 0.08em;
+}
+
+.wordmark:hover {
+  color: var(--text);
+}
+
+.wordmark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .segmented {
@@ -101,6 +115,85 @@ body,
   box-sizing: border-box;
   overflow-y: auto;
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.1);
+}
+
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Main screen: a plain, static page over the map area, one tile per mode */
+.home-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--bg);
+}
+
+.home-card {
+  width: min(680px, 100%);
+  box-sizing: border-box;
+}
+
+.home-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.home-mode {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.home-mode:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.home-mode:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.home-mode:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.home-mode-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.home-mode-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.home-soon {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
 }
 
 .welcome-actions {

@@ -66,6 +66,15 @@
     "title": "Symulator hierarchii dróg",
     "body": "Zobacz, jak układ sieci drogowej wywołuje korki albo im zapobiega. Zacznij od otwarcia wycinka mapy OpenStreetMap z miastem."
   },
+  "home": {
+    "back": "Ekran główny",
+    "body": "Poznaj, jak działa sieć dróg, budując ją i poprawiając. Wybierz, od czego zaczynasz.",
+    "cityText": "Otwórz wycinek OpenStreetMap prawdziwego miasta i przyjrzyj się jego drogom.",
+    "sandboxText": "Rysuj własne drogi, skrzyżowania i łącznice na pustej mapie.",
+    "glossaryText": "Pojęcia inżynierii ruchu według tematów, z quizem do nauki.",
+    "soon": "wkrótce",
+    "soonTitle": "Jeszcze niegotowe: książka ze słownikiem pojawi się w jednym z kolejnych kroków"
+  },
   "units": {
     "pcuPerHour": "E/h",
     "kilometres": "km",

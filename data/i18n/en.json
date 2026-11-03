@@ -66,6 +66,15 @@
     "title": "Road hierarchy simulator",
     "body": "See how the design of a road network causes or prevents congestion. Start by opening an OpenStreetMap extract of a city."
   },
+  "home": {
+    "back": "Main screen",
+    "body": "Learn how road networks work by building and fixing them. Choose where to start.",
+    "cityText": "Open an OpenStreetMap extract of a real city and explore its roads.",
+    "sandboxText": "Draw your own roads, junctions and ramps on an empty map.",
+    "glossaryText": "Traffic engineering terms by topic, with a study quiz.",
+    "soon": "coming soon",
+    "soonTitle": "Not ready yet: the glossary book comes in a later step"
+  },
   "units": {
     "pcuPerHour": "pcu/h",
     "kilometres": "km",
