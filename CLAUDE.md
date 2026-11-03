@@ -12,7 +12,7 @@ A relaxing, professional educational game for Windows (D33). You learn traffic e
 
 | File | Holds | Read when |
 |---|---|---|
-| `README.md` | Install and usage guide for new users (PL and EN): requirements, installation, controls, where data is stored. Update it when a built feature, a command or a requirement changes | a feature is finished, or the install steps change |
+| `README.md` | Install and usage guide for new users (PL and EN): requirements, installation, controls, where data is stored. Update it at the end of every phase, and in the same step whenever install or run steps, requirements or data locations change | a phase is finished, or the install steps change |
 | `SPEC.md` | Living spec (PL and EN, keep both in step), one page: what and for whom, screens and stored data, definition of done, what we don't do. Update it when a screen, stored field, MVP goal or cut changes | planning, or the project's scope changes |
 | `docs/plan.md` | Build plan (re-planned in D33): vision, phases C/L/V/B/S/G, every step's "You should see" test and "Built" notes, extras, cut rule | starting or finishing a step |
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
@@ -33,7 +33,8 @@ Section numbers used in older text (§2 requirements, §3 architecture, §4.2–
 - **Small, testable steps, one feature at a time.** Each step in `docs/plan.md` has a "✅ You should see" line, which is the user's acceptance test. A step is done only when:
   1. its automated tests pass (`cargo test --workspace` for the core, `npm test` for the UI),
   2. the user has run the app and confirmed the "You should see" behaviour,
-  3. the docs are updated (step status in `docs/plan.md` and "Current status" below, decisions in `docs/decisions.md`, values in `docs/parameters.md`),
+  3. the docs are updated (step status in `docs/plan.md` and "Current status" below, decisions in `docs/decisions.md`, values in `docs/parameters.md`, the status line in `SPEC.md`; if the step changes how to install or run the app, its requirements or where data is stored, also `README.md`),
+     and **at the end of every phase** (C, L, V, B, S, G) `README.md` is brought up to date in PL and EN: current status, features (built / in progress / planned), usage, controls, limitations,
   4. **everything the step adds works in both Polish and English** (UI strings, messages, explanations), with no missing keys,
   5. **every new concept the step introduces has a glossary entry in PL and EN** (term, short definition, level), so the vocabulary trainer grows with the app.
 - **Bilingual support and the vocabulary trainer are core features**, never postponed to "later".
