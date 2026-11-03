@@ -12,7 +12,8 @@ A relaxing, professional educational game for Windows (D33). You learn traffic e
 
 | File | Holds | Read when |
 |---|---|---|
-| `README.md` | Living spec (PL and EN, keep both in step), one page: what and for whom, screens and stored data, definition of done, what we don't do. Update it when a screen, stored field, MVP goal or cut changes | planning, or the project's scope changes |
+| `README.md` | Install and usage guide for new users (PL and EN): requirements, installation, controls, where data is stored. Update it when a built feature, a command or a requirement changes | a feature is finished, or the install steps change |
+| `SPEC.md` | Living spec (PL and EN, keep both in step), one page: what and for whom, screens and stored data, definition of done, what we don't do. Update it when a screen, stored field, MVP goal or cut changes | planning, or the project's scope changes |
 | `docs/plan.md` | Build plan (re-planned in D33): vision, phases C/L/V/B/S/G, every step's "You should see" test and "Built" notes, extras, cut rule | starting or finishing a step |
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
 | `docs/architecture.md` | Tech stack, process/thread model, crate layout, data model, model pipeline, junctions, large cities, diagnostics, education layer, testing strategy, profile file contents | adding a crate, changing the pipeline or a subsystem |
@@ -93,7 +94,7 @@ Tauri 2 shell Â· Rust core in pure crates (`crates/tm-*`, no Tauri dependency) Â
 - Tests: `cargo test --workspace` (core), `npm test` (UI, Vitest: also i18n key parity, hard-coded text, palette and schema checks), `npx tsc --noEmit` (types), `cargo clippy --workspace --all-targets`.
 - **Real-data test:** `osm/` (not in Git) holds `Poznan.osm.pbf` (BBBike, ODbL). `cargo test -p tm-osm --release -- --ignored --nocapture` imports it, prints stats and timing, checks A2/S5/S11 classes, builds the road mesh, **fails if any junction shape fails the shape check**, and writes `osm/Poznan.mesh.bin`, `Poznan.info.json`, `Poznan.basemap.json` for the browser preview (dev hook `window.__bandicroc.loadCity(mesh, info, baseMap)`, files from `/@fs/D:/.dev/bandicroc.traffic/osm/`).
 - Junction debugging: `cargo run -p tm-osm --release --example junction -- osm/Poznan.osm.pbf <osm way id> [--all]`. Anything seen on the map: `--example near -- osm/Poznan.osm.pbf <lon> <lat> [radius_m] [--sections]` (edges and drawn pieces around a point). Classification debugging: `--example inspect -- osm/Poznan.osm.pbf "<road name>"`.
-- City cache: `%LOCALAPPDATA%\com.bandicroc.traffic\cache\networks\*.network` (safe to delete; bump `NETWORK_FORMAT_VERSION` in `tm-network` when the cached data changes).
+- City cache: `%LOCALAPPDATA%\com.bandicroc.traffic\networks\*.network` (safe to delete; bump `NETWORK_FORMAT_VERSION` in `tm-network` when the cached data changes).
 - Log file: `%LOCALAPPDATA%\com.bandicroc.traffic\logs\bandicroc.log` (Rust and UI errors, panics with backtrace).
 - `npm run tauri build`: NSIS installer with the WebView2 offline installer.
 - Layout: root `Cargo.toml` = workspace (`src-tauri` + `crates/*`), dependencies and `tm-osm`/`tm-roadgfx` built with `opt-level = 2` in dev; root `package.json` + `vite.config.ts` build `ui/` into `dist/`; data in `data/` (profiles, i18n, glossary).
