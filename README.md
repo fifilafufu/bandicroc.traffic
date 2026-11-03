@@ -6,7 +6,7 @@ A relaxing, professional educational game for Windows 10/11 (PL/EN): on a real O
 
 ## Current status
 
-- Version 0.1.0, early development. There is no ready-made installer to download yet.
+- Version 0.1.0, early development. A Windows installer of each tagged version is on the [Releases page](https://github.com/fifilafufu/bandicroc.traffic/releases).
 - In progress: step C3, the Sandbox. Sub-step C3.3 (ramps merging on and leaving along a road, with an added lane) is built and waiting for its check.
 - Next: C3.4 climbing ramps, C3.5 smooth curves, C3.6 interchange set, C3.7 bottom toolbar, then C4 OpenStreetMap roads in the new road model.
 - MVP target: the beginning of June 2027. Details: [`docs/plan.md`](docs/plan.md).
@@ -47,7 +47,9 @@ A relaxing, professional educational game for Windows 10/11 (PL/EN): on a real O
 
 ## Installation
 
-There is no ready-made installer yet, so you run the app from source. Type the commands in PowerShell.
+**Easiest: the installer.** Open the [Releases page](https://github.com/fifilafufu/bandicroc.traffic/releases), download `bandicroc.traffic_<version>_x64-setup.exe` from the newest release and run it. Nothing else needs to be installed (WebView2 is included). The installer isn't code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**.
+
+**From source** (for development). Type the commands in PowerShell.
 
 **1. Install the tools** (once per computer). Open a new PowerShell window afterwards.
 

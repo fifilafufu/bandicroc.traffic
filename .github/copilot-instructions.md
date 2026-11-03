@@ -20,7 +20,7 @@ A relaxing, professional educational game for Windows (D33). You learn traffic e
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
 | `docs/architecture.md` | Tech stack, process/thread model, crate layout, data model, model pipeline, junctions, large cities, diagnostics, education layer, testing strategy, profile file contents | adding a crate, changing the pipeline or a subsystem |
 | `docs/parameters.md` | Every model and drawing parameter with value, source and status (draft/verified/calibrated) | adding or changing any value |
-| `docs/decisions.md` | Full decision log D1–D46 with reasons | making a decision (next: D47) or questioning an old one |
+| `docs/decisions.md` | Full decision log D1–D47 with reasons | making a decision (next: D48) or questioning an old one |
 | `docs/road-graphics.md` | Design of the road mesh (`tm-roadgfx`), its drawing layer, base map smoothing, debugging, open points for 1.3b/1.3c (the new road system `tm-roads` is described in its crate docs and `docs/plan.md` C2) | working on map drawing |
 | `docs/open-items.md` | Open questions, assumptions, missing source documents | planning, or when a source/value is unclear |
 | `data/glossary/terms.json` | Glossary (PL/EN, levels 1–5), validated by `glossary.schema.json` | adding terms for a new concept |
@@ -102,7 +102,7 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 - Junction debugging: `cargo run -p tm-osm --release --example junction -- osm/Poznan.osm.pbf <osm way id> [--all]`. Anything seen on the map: `--example near -- osm/Poznan.osm.pbf <lon> <lat> [radius_m] [--sections]` (edges and drawn pieces around a point). Classification debugging: `--example inspect -- osm/Poznan.osm.pbf "<road name>"`.
 - City cache: `%LOCALAPPDATA%\com.bandicroc.traffic\networks\*.network` (safe to delete; bump `NETWORK_FORMAT_VERSION` in `tm-network` when the cached data changes).
 - Log file: `%LOCALAPPDATA%\com.bandicroc.traffic\logs\bandicroc.log` (Rust and UI errors, panics with backtrace).
-- `npm run tauri build`: NSIS installer with the WebView2 offline installer.
+- `npm run tauri build`: NSIS installer with the WebView2 offline installer. Pushing a tag `v*` makes GitHub Actions build it and publish a Release (D47).
 - Layout: root `Cargo.toml` = workspace (`src-tauri` + `crates/*`), dependencies and `tm-osm`/`tm-roadgfx` built with `opt-level = 2` in dev; root `package.json` + `vite.config.ts` build `ui/` into `dist/`; data in `data/` (profiles, i18n, glossary).
 
 ## Working as an AI assistant (Claude Code, GitHub Copilot or any other)

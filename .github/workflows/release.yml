@@ -1,0 +1,58 @@
+# Builds the Windows installer on GitHub and publishes it as a Release (D47).
+# Runs when a version tag such as v0.1.0 is pushed, or by hand from the Actions tab.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - run: npm test
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "bandicroc.traffic ${{ github.ref_name }}"
+          releaseDraft: false
+          prerelease: true
+          releaseBody: |
+            Windows installer for bandicroc.traffic (early development version).
+
+            Download **bandicroc.traffic_*_x64-setup.exe** below and run it. It needs no internet connection: WebView2 is included.
+
+            The installer isn't code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**.
+
+            City mode needs an OpenStreetMap file (`.osm.pbf`), for example one city from https://download.bbbike.org/osm/. Sandbox mode works without any file.
+
+            ---
+
+            Instalator bandicroc.traffic dla Windows (wczesna wersja rozwojowa).
+
+            Pobierz poniżej plik **bandicroc.traffic_*_x64-setup.exe** i uruchom go. Nie potrzebuje internetu: WebView2 jest w środku.
+
+            Instalator nie jest podpisany, więc Windows SmartScreen może wyświetlić ostrzeżenie: kliknij **Więcej informacji → Uruchom mimo to**.
+
+            Tryb Miasto potrzebuje pliku OpenStreetMap (`.osm.pbf`), np. jednego miasta z https://download.bbbike.org/osm/. Tryb Piaskownica działa bez pliku.
