@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { startJob } from "./store";
 
-/** Dev-only buttons for testing background jobs (step 0.5); removed in step 7.2. */
+/** Dev-only buttons for testing background jobs (step 0.5); removed in step G3 (release). */
 export function JobDemo() {
   const { t } = useTranslation();
   const start = (kind: string) => startJob("start_demo_job", { kind }, kind);

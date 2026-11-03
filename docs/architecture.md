@@ -60,7 +60,7 @@ crates/
   tm-zones/     TAZ generation, centroid connectors, external zones, land use, pop/jobs estimation
   tm-demand/    trip generation, distribution (gravity), mode choice, time-of-day, freight
   tm-assign/    road UE (multi-class: car, truck), node delays, select-link, transit assignment
-  tm-transit/   transit network (OSM routes, GTFS, user lines), headways, vehicle types
+  (tm-transit/  public transport network: removed in D44, comes back with extra E2)
   tm-diag/      hierarchy diagnostics, explanation generation (keys, not text, for i18n)
   tm-project/   SQLite project file, edit log, undo/redo, autosave, city cache
   tm-core/      façade: Scenario → run pipeline → Results; warm-start, incremental recalc

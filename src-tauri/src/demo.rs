@@ -1,5 +1,5 @@
 //! Demo jobs for testing the background job system (step 0.5). They are only shown in the UI in
-//! dev mode and are removed in step 7.2 once real jobs (import, model runs) exist.
+//! dev mode and are removed in step G3 (release) once real jobs (import, model runs) exist.
 
 use std::thread;
 use std::time::Duration;

@@ -203,7 +203,7 @@ bandicroc.traffic/
 │   ├── tm-jobs/         zadania w tle z postępem i anulowaniem
 │   ├── tm-msg/          komunikaty jako klucze do tłumaczenia
 │   ├── tm-core/         wspólne wejście do rdzenia
-│   └── tm-assign/ tm-demand/ tm-diag/ tm-transit/ tm-zones/   model ruchu (planowany)
+│   └── tm-assign/ tm-demand/ tm-diag/ tm-zones/   model ruchu (planowany)
 ├── src-tauri/           okno aplikacji Tauri 2 i polecenia dla interfejsu
 ├── ui/                  interfejs: React, TypeScript, MapLibre, deck.gl
 ├── data/
@@ -443,7 +443,7 @@ bandicroc.traffic/
 │   ├── tm-jobs/         background jobs with progress and cancel
 │   ├── tm-msg/          messages as keys for translation
 │   ├── tm-core/         common entry point to the core
-│   └── tm-assign/ tm-demand/ tm-diag/ tm-transit/ tm-zones/   traffic model (planned)
+│   └── tm-assign/ tm-demand/ tm-diag/ tm-zones/   traffic model (planned)
 ├── src-tauri/           Tauri 2 app window and commands for the UI
 ├── ui/                  user interface: React, TypeScript, MapLibre, deck.gl
 ├── data/

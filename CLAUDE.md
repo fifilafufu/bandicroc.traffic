@@ -18,7 +18,7 @@ A relaxing, professional educational game for Windows (D33). You learn traffic e
 | `docs/requirements.md` | All agreed requirements (audience, cities, profiles, model, editing, results, visual style, road appearance, colour accessibility) | a step touches that feature |
 | `docs/architecture.md` | Tech stack, process/thread model, crate layout, data model, model pipeline, junctions, large cities, diagnostics, education layer, testing strategy, profile file contents | adding a crate, changing the pipeline or a subsystem |
 | `docs/parameters.md` | Every model and drawing parameter with value, source and status (draft/verified/calibrated) | adding or changing any value |
-| `docs/decisions.md` | Full decision log D1–D43 with reasons | making a decision (next: D44) or questioning an old one |
+| `docs/decisions.md` | Full decision log D1–D44 with reasons | making a decision (next: D45) or questioning an old one |
 | `docs/road-graphics.md` | Design of the road mesh (`tm-roadgfx`), its drawing layer, base map smoothing, debugging, open points for 1.3b/1.3c (the new road system `tm-roads` is described in its crate docs and `docs/plan.md` C2) | working on map drawing |
 | `docs/open-items.md` | Open questions, assumptions, missing source documents | planning, or when a source/value is unclear |
 | `data/glossary/terms.json` | Glossary (PL/EN, levels 1–5), validated by `glossary.schema.json` | adding terms for a new concept |
@@ -90,7 +90,7 @@ Tauri 2 shell · Rust core in pure crates (`crates/tm-*`, no Tauri dependency) �
 ## How to run and test
 
 - Prerequisites (verified 2026-10-20): Rust 1.99 (MSVC), VS Build Tools (C++), Node 24 / npm 11, WebView2, Git. Branch `main`; commit identity in the repo-local Git config.
-- `npm install` once; `npm run tauri dev` runs the app with hot reload (Vite on port 1420 + Rust shell).
+- `npm ci` once (installs the exact versions in `package-lock.json`; `npm install` only when adding a package); `npm run tauri dev` runs the app with hot reload (Vite on port 1420 + Rust shell).
 - **Desktop shortcut** "bandicroc.traffic (dev)": runs `scripts/dev-launch.ps1` with a hidden console; output in `target/dev-launch.log`; before starting it frees port 1420 (a leftover Vite/bandicroc dev server is stopped; anything else holding the port is named in a PL/EN message); if the app is already running or the start fails, a PL/EN message box appears and the log opens. `-PortCheckOnly` only frees the port and prints the result. **Always stop a browser-preview dev server when done with it.** Recreate with `powershell -ExecutionPolicy Bypass -File scripts\create-desktop-shortcut.ps1`.
 - Tests: `cargo test --workspace` (core), `npm test` (UI, Vitest: also i18n key parity, hard-coded text, palette and schema checks), `npx tsc --noEmit` (types), `cargo clippy --workspace --all-targets`.
 - **Real-data test:** `osm/` (not in Git) holds `Poznan.osm.pbf` (BBBike, ODbL). `cargo test -p tm-osm --release -- --ignored --nocapture` imports it, prints stats and timing, checks A2/S5/S11 classes, builds the road mesh, **fails if any junction shape fails the shape check**, and writes `osm/Poznan.mesh.bin`, `Poznan.info.json`, `Poznan.basemap.json` for the browser preview (dev hook `window.__bandicroc.loadCity(mesh, info, baseMap)`, files from `/@fs/D:/.dev/bandicroc.traffic/osm/`).

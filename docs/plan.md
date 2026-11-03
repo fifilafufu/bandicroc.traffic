@@ -151,7 +151,7 @@ The road shapes (old V1, V2) are part of the road system (C2) and the OSM conver
   ✅ You should see: play puzzle 1 from start to quiz in PL and EN; progress kept after a restart.
 - ⬜ **G2 Content completion and bilingual audit.** About 80 terms with pictures (Road safety covered in the glossary and the quiz only; no safety model), every screen checked in PL and EN.
   ✅ You should see: a click-through of every screen in both languages with no text in the wrong language and no cut-off text.
-- ⬜ **G3 Installer and low-end test.** NSIS installer with the WebView2 offline installer, PL/EN; short user guide.
+- ⬜ **G3 Installer and low-end test.** NSIS installer with the WebView2 offline installer, PL/EN; short user guide; the dev-only job demo buttons from step 0.5 (`JobDemo.tsx`, `src-tauri/src/demo.rs`) are removed.
   ✅ You should see: install on a clean Windows 10 machine without internet; the whole flow (import → paint → run → explain → fix → quiz) runs smoothly on a low-end laptop.
 
 ---
